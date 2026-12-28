@@ -359,3 +359,71 @@ test("exclusão remove só dados pessoais e preserva os demais participantes", a
     [kept.id],
   );
 });
+
+test("histórico de etapas, privacidade, compartilhamento e exclusão", async () => {
+  const owner = client(),
+    friend = client(),
+    guest = client();
+  await register(owner, "historico");
+  await register(friend, "colega");
+  const group = await owner(
+    "POST",
+    "/groups",
+    { name: "Equipe", city: "Recife" },
+    201,
+  );
+  await friend("POST", "/groups/join", { inviteCode: group.inviteCode });
+  const job = await owner(
+    "POST",
+    "/applications",
+    {
+      role: "Analista",
+      company: "Exemplo",
+      city: "Recife",
+    },
+    201,
+  );
+  const path = "/applications/" + job.id;
+  const history = path + "/history";
+  const [initial] = await owner("GET", history);
+  assert.equal(initial.type, "created");
+  assert.equal(initial.recordedAt, job.createdAt);
+  assert.equal(initial.status, "Candidatura enviada");
+  await guest("GET", history, undefined, 401);
+  await friend("GET", history, undefined, 404);
+  await owner("PATCH", path, { status: "Em análise", groupId: group.id });
+  await owner("PATCH", path, {
+    status: "Em análise",
+    responseState: "sim",
+    notes: "Retorno",
+  });
+  await owner("PATCH", path, { interviewDate: "2027-05-13T14:00" });
+  await friend("PATCH", path, { status: "Aprovado" }, 404);
+  await owner("PATCH", path, { status: "Não existe" }, 400);
+  await owner("PATCH", path, { status: "Entrevista marcada" });
+  const events = await owner("GET", history);
+  assert.deepEqual(
+    events.map((e) => [e.previousStatus, e.status]),
+    [
+      ["Em análise", "Entrevista marcada"],
+      ["Candidatura enviada", "Em análise"],
+      [null, "Candidatura enviada"],
+    ],
+  );
+  assert.ok(events.every((e) => Number.isFinite(Date.parse(e.recordedAt))));
+  assert.deepEqual(await friend("GET", history), events);
+  await owner("PATCH", path, { groupId: null });
+  await friend("GET", history, undefined, 404);
+  assert.deepEqual(await owner("GET", history), events);
+  await owner("DELETE", path, {}, 204);
+  await owner("GET", history, undefined, 404);
+  assert.equal(
+    (
+      await db.query(
+        "SELECT FROM application_history WHERE application_id=$1",
+        [job.id],
+      )
+    ).rowCount,
+    0,
+  );
+});

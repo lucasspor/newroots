@@ -65,6 +65,17 @@ function sendOne(res, row) {
     return res.status(404).json({ error: "Candidatura não encontrada." });
   res.json(row);
 }
+applications.get("/:id/history", async (req, res) => {
+  const { rows } = await db.query(
+    `SELECT h.id, h.event_type AS "type", h.previous_status AS "previousStatus",
+            h.status, h.recorded_at AS "recordedAt"
+       FROM applications a JOIN application_history h ON h.application_id = a.id
+      WHERE a.id = $2 AND ${visible}
+      ORDER BY h.id DESC`,
+    [req.user.id, z.uuid().parse(req.params.id)],
+  );
+  sendOne(res, rows.length ? rows : null);
+});
 applications.get("/:id", async (req, res) => {
   const { rows } = await db.query(
     `SELECT ${fields} FROM applications a JOIN users u ON u.id=a."ownerId"

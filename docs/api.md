@@ -41,6 +41,7 @@ Use o prefixo `/api`. Envie JSON com `Content-Type: application/json` nas escrit
 | GET | /applications | Candidaturas próprias. Com scope=visible, inclui vagas compartilhadas com o usuário. Com groupId, lista as compartilhadas naquele grupo |
 | POST | /applications | Exige role, company, city. Começa como Candidatura enviada |
 | GET | /applications/:id | Detalhes para o autor e membros do grupo selecionado |
+| GET | /applications/:id/history | Histórico de etapas em ordem decrescente, disponível para quem pode consultar a candidatura |
 | PATCH | /applications/:id | Atualiza campos enviados pelo autor |
 | DELETE | /applications/:id | Exclusão pelo autor |
 
@@ -83,3 +84,13 @@ console.log(await api("/applications?" + filtros))
 ```
 
 Os filtros são cumulativos e usam igualdade exata. A API armazena a localização textual. A conversão para coordenadas do mapa ainda precisa ser implementada.
+
+## Histórico de etapas
+
+O PostgreSQL registra a criação e as mudanças de etapa na mesma transação da candidatura. Salvar a mesma etapa ou editar outros campos não cria um evento. Cada item traz `id`, `type`, `previousStatus`, `status` e `recordedAt`. A interface mostra as datas no fuso do dispositivo.
+
+- `created` registra a etapa inicial de uma nova candidatura.
+- `baseline` registra a etapa conhecida quando a migração foi aplicada. A data corresponde ao início do histórico, pois a data da mudança original é desconhecida.
+- `changed` registra a transição entre duas etapas.
+
+Ao compartilhar a vaga, o grupo atual pode ler todo o histórico. Tornar a vaga privada revoga esse acesso. Excluir a candidatura apaga também o histórico.
