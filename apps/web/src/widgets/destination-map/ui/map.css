@@ -1,0 +1,47 @@
+.geo-canvas {
+  width: 100%;
+  height: clamp(350px, 55vh, 620px);
+  border-radius: 12px;
+  isolation: isolate;
+  z-index: 0;
+  background: #e6ece5;
+}
+.geo-canvas .application-map-pin {
+  border-radius: 50%;
+}
+.geo-canvas .application-map-pin span {
+  transform: none;
+}
+.location-card .map-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+}
+.location-card .map-filters select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.location-card .map-filters option {
+  color: CanvasText;
+  background: Canvas;
+}
+.geo-summary {
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.geo-summary ol {
+  padding-left: 20px;
+  margin: 0;
+}
+.geo-summary li:first-child {
+  font-weight: 700;
+}
+.geo-summary .map-filters {
+  margin-top: 0;
+}
+.location-card .location-content {
+  grid-template-columns: minmax(0, 1fr);
+}

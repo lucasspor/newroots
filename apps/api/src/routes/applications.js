@@ -1,17 +1,23 @@
 import { Router } from "express";
 import { z } from "zod";
 import { db } from "../db/db.js";
-import { statusOptions } from "@newroots/contracts";
+import { rateLimit } from "express-rate-limit";
+import { locate } from "../geocode.js";
+import { states, statusOptions } from "@newroots/contracts";
 
 export const applications = Router();
 const label = z.string().trim().min(1).max(160);
 const location = z.strictObject({
   city: label,
+  uf: z.enum(Object.keys(states)).or(z.literal("")).optional(),
   neighborhood: label.or(z.literal("")).optional(),
   region: label.or(z.literal("")).optional(),
   groupId: z.uuid().nullable().optional(),
 });
 const draft = location.extend({
+  address: z.string().trim().max(200).optional(),
+  latitude: z.number().min(-90).max(90).nullable().optional(),
+  longitude: z.number().min(-180).max(180).nullable().optional(),
   role: label,
   company: label,
   url: z
@@ -29,6 +35,9 @@ const draft = location.extend({
     )
     .optional(),
 });
+const paired = ({ latitude, longitude }) =>
+  (latitude === undefined) === (longitude === undefined) &&
+  (latitude === null) === (longitude === null);
 const changes = draft
   .partial()
   .extend({
@@ -36,6 +45,7 @@ const changes = draft
     responseState: z.enum(["sim", "nao"]).optional(),
     responseNote: z.string().max(5000).optional(),
   })
+  .refine(paired)
   .refine((data) => Object.keys(data).length > 0);
 
 // Only keys from the strict schemas above become column names.
@@ -84,8 +94,33 @@ applications.get("/:id", async (req, res) => {
   );
   sendOne(res, rows[0]);
 });
+applications.post(
+  "/locate",
+  rateLimit({
+    windowMs: 60000,
+    limit: 12,
+    keyGenerator: (req) => req.user.id,
+    message: { error: "Aguarde um minuto para buscar novamente." },
+  }),
+  async (req, res) => {
+    const input = location
+      .omit({ groupId: true, region: true })
+      .extend({ address: z.string().trim().min(1).max(200) })
+      .parse(req.body);
+    try {
+      res.json(await locate(input));
+    } catch {
+      res
+        .status(503)
+        .json({
+          error:
+            "Busca indisponível. Tente novamente ou informe as coordenadas.",
+        });
+    }
+  },
+);
 applications.post("/", async (req, res) => {
-  const data = draft.parse(req.body);
+  const data = draft.refine(paired).parse(req.body);
   const keys = Object.keys(data);
   const { rows } = await db.query(
     `INSERT INTO applications ("ownerId",${keys.map(column)}) VALUES ($1,${keys.map((_, i) => "$" + (i + 2))}) RETURNING *`,
@@ -98,6 +133,23 @@ applications.patch("/:id", async (req, res) => {
   const updates = Object.keys(data).map(
     (key, i) => column(key) + "=$" + (i + 3),
   );
+  if (data.latitude === undefined) {
+    const changed = Object.keys(data).flatMap((key, i) =>
+      ["city", "uf", "neighborhood", "address"].includes(key)
+        ? [column(key) + " IS DISTINCT FROM $" + (i + 3)]
+        : [],
+    );
+    if (changed.length)
+      for (const field of ["latitude", "longitude"])
+        updates.push(
+          field +
+            "=CASE WHEN " +
+            changed.join(" OR ") +
+            " THEN NULL ELSE " +
+            field +
+            " END",
+        );
+  }
   const { rows } = await db.query(
     `UPDATE applications SET ${updates} WHERE "ownerId"=$1 AND id=$2 RETURNING *`,
     [req.user.id, z.uuid().parse(req.params.id), ...Object.values(data)],

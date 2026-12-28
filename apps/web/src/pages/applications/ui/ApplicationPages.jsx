@@ -1,3 +1,4 @@
+import { LocationFields } from "./LocationFields.jsx";
 import { StatusHistory } from "./StatusHistory.jsx";
 import { useAction } from "../../../shared/api/index.js";
 import { useUser } from "../../../entities/session/index.js";
@@ -11,21 +12,23 @@ import { createApplicationDraft } from "../../../features/create-application/ind
 
 export function ApplicationsPage({ applications, navigate }) {
   const [query, setQuery] = useState("");
-  const [status, setStatus] = useState("Todos os estados");
+  const [status, setStatus] = useState("Todas as etapas");
+  const [uf, setUf] = useState("");
+  const byState = applications.filter((a) => !uf || a.uf === uf);
   const [city, setCity] = useState("Todas as cidades");
   const [region, setRegion] = useState("");
   const [district, setDistrict] = useState("");
-  const local = applications.filter(
+  const local = byState.filter(
     (a) => city === "Todas as cidades" || a.city === city,
   );
-  const filtered = applications.filter(
+  const filtered = byState.filter(
     (item) =>
       (!region || item.region === region) &&
       (!district || item.neighborhood === district) &&
       `${item.role} ${item.company} ${item.neighborhood} ${item.city}`
         .toLowerCase()
         .includes(query.toLowerCase()) &&
-      (status === "Todos os estados" || item.status === status) &&
+      (status === "Todas as etapas" || item.status === status) &&
       (city === "Todas as cidades" || item.city === city),
   );
   return (
@@ -63,11 +66,28 @@ export function ApplicationsPage({ applications, navigate }) {
             onChange={(event) => setQuery(event.target.value)}
           />
           <select
-            aria-label="Filtrar por estado"
+            aria-label="Filtrar por UF"
+            value={uf}
+            onChange={(e) => {
+              setUf(e.target.value);
+              setCity("Todas as cidades");
+              setRegion("");
+              setDistrict("");
+            }}
+          >
+            <option value="">Todos os estados</option>
+            {[...new Set(applications.map((a) => a.uf).filter(Boolean))]
+              .sort()
+              .map((code) => (
+                <option key={code}>{code}</option>
+              ))}
+          </select>
+          <select
+            aria-label="Filtrar por etapa"
             value={status}
             onChange={(event) => setStatus(event.target.value)}
           >
-            <option>Todos os estados</option>
+            <option>Todas as etapas</option>
             {statusOptions.map((item) => (
               <option key={item}>{item}</option>
             ))}
@@ -82,7 +102,7 @@ export function ApplicationsPage({ applications, navigate }) {
             }}
           >
             <option>Todas as cidades</option>
-            {[...new Set(applications.map((item) => item.city))].map((item) => (
+            {[...new Set(byState.map((item) => item.city))].map((item) => (
               <option key={item}>{item}</option>
             ))}
           </select>
@@ -134,7 +154,10 @@ export function ApplicationsPage({ applications, navigate }) {
                 <div className="application-info">
                   <strong>{item.role}</strong>
                   <span>
-                    {item.company} <i>·</i> {item.neighborhood}, {item.city}
+                    {item.company} <i>·</i>{" "}
+                    {[item.neighborhood, item.city, item.uf]
+                      .filter(Boolean)
+                      .join(", ")}
                   </span>
                 </div>
                 <div className="application-status">
@@ -181,7 +204,7 @@ function Sharing({ groups, value, onChange }) {
       {value && (
         <small>
           Todos no grupo poderão ver os detalhes, inclusive histórico de etapas,
-          entrevista e observações.
+          endereço, coordenadas, entrevista e observações.
         </small>
       )}
     </label>
@@ -195,6 +218,8 @@ export function NewApplicationPage({ navigate, write, groups }) {
   );
   const submit = (e) => {
     e.preventDefault();
+    if (e.currentTarget.querySelector(".address-lookup [aria-busy=true]"))
+      return;
     const data = createApplicationDraft(new FormData(e.currentTarget));
     run(async () => {
       const application = await write("/applications", "POST", data);
@@ -232,18 +257,7 @@ export function NewApplicationPage({ navigate, write, groups }) {
               Link da vaga
               <input name="url" type="url" placeholder="https://..." />
             </label>
-            <label>
-              Cidade
-              <input name="city" required placeholder="Ex.: Curitiba" />
-            </label>
-            <label>
-              Região
-              <input name="region" placeholder="Ex.: Sul" />
-            </label>
-            <label>
-              Bairro
-              <input name="neighborhood" placeholder="Ex.: Batel" />
-            </label>
+            <LocationFields />
             <label>
               Entrevista (se já estiver marcada)
               <input name="interviewDate" type="datetime-local" />
@@ -334,7 +348,9 @@ export function ApplicationDetailPage({
   };
   const save = (e) => {
     e.preventDefault();
-    const data = Object.fromEntries(new FormData(e.currentTarget));
+    if (e.currentTarget.querySelector(".address-lookup [aria-busy=true]"))
+      return;
+    const data = createApplicationDraft(new FormData(e.currentTarget));
     run(async () => {
       setSaved(false);
       await write(path, "PATCH", {
@@ -398,9 +414,6 @@ export function ApplicationDetailPage({
               {Object.entries({
                 role: "Cargo",
                 company: "Empresa",
-                city: "Cidade",
-                region: "Região",
-                neighborhood: "Bairro",
                 url: "Link da vaga",
               }).map(([key, title]) => (
                 <label key={key}>
@@ -413,6 +426,11 @@ export function ApplicationDetailPage({
                   />
                 </label>
               ))}
+              <LocationFields
+                job={application}
+                editable={mine}
+                onEdit={() => setSaved(false)}
+              />
               {mine && (
                 <Sharing groups={groups} value={groupId} onChange={setGroup} />
               )}

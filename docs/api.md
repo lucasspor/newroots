@@ -46,6 +46,7 @@ Use o prefixo `/api`. Envie JSON com `Content-Type: application/json` nas escrit
 | POST | /groups/:id/leave | Recebe {} para participantes, successorId para o responsável ou close igual a true para encerrar um grupo individual |
 | GET | /groups/:id/activity | Retorna items e next. Use before com o valor de next para consultar a página seguinte |
 | GET | /applications | Candidaturas próprias. Com scope=visible, inclui vagas compartilhadas com o usuário. Com groupId, lista as compartilhadas naquele grupo |
+| POST | /applications/locate | Pesquisa um endereço brasileiro sem gravar a vaga |
 | POST | /applications | Exige role, company, city. Começa como Candidatura enviada |
 | GET | /applications/:id | Detalhes para o autor e membros do grupo selecionado |
 | GET | /applications/:id/history | Histórico de etapas em ordem decrescente, disponível para quem pode consultar a candidatura |
@@ -90,7 +91,9 @@ const filtros = new URLSearchParams({
 console.log(await api("/applications?" + filtros))
 ```
 
-Os filtros são cumulativos e usam igualdade exata. A API armazena a localização textual. A conversão para coordenadas do mapa ainda precisa ser implementada.
+Os filtros são cumulativos e usam igualdade exata. Use `GET /applications?uf=SP` para restringir por estado. A migração 006 adiciona `uf` (sigla brasileira em maiúsculas ou vazio), `address` (até 200 caracteres), `latitude` e `longitude`. Envie as duas coordenadas juntas em graus decimais ou ambas nulas. Alterar endereço, bairro, cidade ou UF sem enviar coordenadas limpa o ponto antigo.
+
+A rota autenticada `POST /applications/locate` recebe `address` e `city` obrigatórios e aceita `uf` e `neighborhood`. Consulta o Photon e devolve uma lista de candidatos com `label`, `latitude` e `longitude` na cidade indicada. A lista pode vir vazia. Confirme a escolha e envie o par de coordenadas ao criar ou editar a candidatura. O serviço retorna 429 acima de 12 buscas por usuário por minuto e 503 se a consulta externa falhar.
 
 ## Histórico de etapas
 

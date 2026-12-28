@@ -14,7 +14,7 @@
     "api": "npm start -w @newroots/api",
     "db:migrate": "npm run db:migrate -w @newroots/api",
     "test:api": "npm test -w @newroots/api",
-    "test": "npm run test:api",
+    "test": "npm run test:api && node --test \"apps/web/test/*.test.js\"",
     "auth:check": "node --env-file-if-exists=.env apps/api/src/checkAuth.js"
   },
   "devDependencies": {

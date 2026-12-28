@@ -813,7 +813,7 @@ button:disabled {
 }
 @media (min-width: 1000px) {
   .application-filters {
-    grid-template-columns: minmax(150px, 2fr) repeat(4, minmax(100px, 1fr));
+    grid-template-columns: minmax(150px, 2fr) repeat(5, minmax(100px, 1fr));
   }
 }
 .map-filters {
@@ -858,4 +858,17 @@ button:disabled {
 }
 .google-login > div[hidden] {
   display: none;
+}
+.address-lookup {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.address-lookup .secondary-action {
+  height: auto;
+  white-space: normal;
+  text-align: left;
+  padding: 10px 14px;
 }
