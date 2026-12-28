@@ -14,7 +14,8 @@
     "api": "npm start -w @newroots/api",
     "db:migrate": "npm run db:migrate -w @newroots/api",
     "test:api": "npm test -w @newroots/api",
-    "test": "npm run test:api"
+    "test": "npm run test:api",
+    "auth:check": "node --env-file-if-exists=.env apps/api/src/checkAuth.js"
   },
   "devDependencies": {
     "prettier": "^3.10.3"

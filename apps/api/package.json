@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node --env-file=../../.env src/index.js",
     "db:migrate": "node --env-file=../../.env src/db/migrate.js",
-    "test": "node --env-file=../../.env --test test/api.test.js"
+    "test": "node --env-file=../../.env --test \"test/*.test.js\""
   },
   "dependencies": {
     "@newroots/contracts": "1.0.0",

@@ -1,3 +1,4 @@
+import { googleClientId } from "./authConfig.js";
 import { OAuth2Client } from "google-auth-library";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
@@ -9,7 +10,7 @@ const options = {
   secure: process.env.NODE_ENV === "production",
 };
 export function googleConfig(req, res) {
-  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientId = googleClientId();
   if (!clientId) return res.json({ clientId: null });
   const nonce = randomBytes(32).toString("hex");
   res
@@ -17,7 +18,7 @@ export function googleConfig(req, res) {
     .json({ clientId, nonce });
 }
 export async function googleIdentity(req, res, credential) {
-  const audience = process.env.GOOGLE_CLIENT_ID;
+  const audience = googleClientId();
   const nonce = req.cookies.google_nonce;
   res.clearCookie("google_nonce", options);
   if (!audience || !nonce) return null;

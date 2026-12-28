@@ -1,6 +1,12 @@
 # Acesso e conta do Newroots
 
-Execute `npm ci` e `npm run db:migrate` na raiz com o PostgreSQL configurado. Reinicie `npm run api` após editar o arquivo local `.env`. O frontend usa `npm run dev`. Copie apenas os campos necessários do [exemplo](../.env.example). Não publique chaves nem use o prefixo VITE_ para dados privados.
+Execute `npm ci` e `npm run db:migrate` na raiz com o PostgreSQL configurado. Reinicie `npm run api` após editar o arquivo local `.env`. O frontend usa `npm run dev`. Copie apenas os campos necessários do [modelo com campos vazios](../.env-example). Não publique chaves nem use o prefixo VITE_ para dados privados.
+
+## Conferir a configuração
+
+Na raiz do projeto, rode `npm run auth:check`. O comando informa os nomes dos campos ausentes ou inválidos sem imprimir credenciais. A checagem do Google valida o formato do ID. A autorização da origem e a identidade só podem ser confirmadas no login real.
+
+Use `npm run auth:check -- --smtp` para testar a conexão com o servidor configurado, incluindo autenticação quando exigida, sem enviar mensagem. O comando retorna código 1 se um dos dois serviços estiver incompleto. O login por senha continua disponível. A tela de recuperação verifica a configuração antes de pedir o e-mail. Em caso de reenvio, aguarde um minuto e use o link mais recente.
 
 ## Senha e exclusão
 
