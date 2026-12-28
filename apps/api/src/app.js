@@ -5,6 +5,7 @@ import { db } from "./db/db.js";
 import { auth, requireUser } from "./routes/auth.js";
 import { groups } from "./routes/groups.js";
 import { applications } from "./routes/applications.js";
+import { goals } from "./routes/goals.js";
 
 export const app = express();
 app.disable("x-powered-by");
@@ -26,6 +27,7 @@ app.get("/api/health", async (req, res) => {
 app.use("/api/auth", auth);
 app.use("/api/groups", requireUser, groups);
 app.use("/api/applications", requireUser, applications);
+app.use("/api/goals", requireUser, goals);
 app.use((req, res) => res.status(404).json({ error: "Rota não encontrada." }));
 app.use((err, req, res, next) => {
   if (err instanceof ZodError)

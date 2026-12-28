@@ -1,3 +1,4 @@
+import { Goals } from "../../../widgets/goals/index.js";
 import { useUser } from "../../../entities/session/index.js";
 import React from "react";
 import { WorkspaceFrame } from "../../../widgets/workspace-layout/index.js";
@@ -108,6 +109,7 @@ export function JourneyPage({ navigate, groups, applications }) {
           </button>
         </aside>
       </div>
+      <Goals />
     </WorkspaceFrame>
   );
 }

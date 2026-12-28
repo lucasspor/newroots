@@ -36,3 +36,10 @@ export const states = {
   SE: "Sergipe",
   TO: "Tocantins",
 };
+
+export const goalMetrics = {
+  applications: "Candidaturas",
+  responses: "Respostas",
+  interviews: "Entrevistas",
+  approvals: "Aprovações",
+};

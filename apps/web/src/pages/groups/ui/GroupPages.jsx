@@ -1,3 +1,4 @@
+import { Goals } from "../../../widgets/goals/index.js";
 import { useQuery } from "@tanstack/react-query";
 import { api, useAction } from "../../../shared/api/index.js";
 import { parseInvite } from "../../../entities/group/invite.js";
@@ -256,6 +257,7 @@ export function GroupDetailPage({ group, navigate, applications, write }) {
         </section>
         <Members group={group} navigate={navigate} write={write} />
       </div>
+      <Goals key={group.id} group={group} />
     </WorkspaceFrame>
   );
 }

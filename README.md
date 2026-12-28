@@ -50,6 +50,12 @@ Após configurar o banco, mantenha `npm run api` e `npm run dev` em terminais se
 
 Para compartilhar, crie um grupo, copie o link ou o código do convite nos detalhes do grupo, envie a quem vai participar e selecione o grupo na candidatura. Os membros podem ler todos os campos compartilhados. Só o autor pode editar ou excluir.
 
+## Metas e conquistas
+
+Em **Minha jornada**, defina metas pessoais. Em **Meus grupos**, abra um grupo para ver as metas coletivas. Responsáveis e administradores podem editar essas metas. As contagens pessoais incluem vagas privadas. As coletivas usam apenas as vagas atualmente compartilhadas naquele grupo.
+
+Cada categoria tem uma medalha. Candidaturas contam todas as vagas, respostas contam as marcadas com “Sim”, entrevistas contam vagas com data ou etapa de entrevista marcada e aprovações contam as que estão em “Aprovado”. Os registros anteriores também contam. A maior meta atingida em cada categoria permanece registrada mesmo que o total diminua ou a meta seja removida. Essas medalhas são independentes do XP da jornada.
+
 ## Painel de indicadores
 
 Em **Início**, escolha o grupo pelo carrossel ou selecione **Minhas candidaturas** no painel. A visão pessoal reúne todas as suas candidaturas. A coletiva considera apenas as vagas compartilhadas com o grupo ativo por integrantes atuais.
