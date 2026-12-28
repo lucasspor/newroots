@@ -60,7 +60,12 @@ export function DashboardPage({
             onPrevious={showPreviousGroup}
             onNext={showNextGroup}
           />
-          <ResponseChart group={activeGroup} navigate={navigate} />
+          <ResponseChart
+            group={activeGroup}
+            user={user}
+            applications={applications}
+            navigate={navigate}
+          />
         </div>
       </div>
     </WorkspaceFrame>

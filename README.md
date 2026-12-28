@@ -26,7 +26,7 @@ Use Node.js 24 e rode `npm ci` na raiz. Para o banco e a API, siga o [guia de co
 | `npm run dev` | Inicia o frontend em http://localhost:5173 por padrão |
 | `npm run api` | Inicia a API em http://127.0.0.1:3001 |
 | `npm run db:migrate` | Aplica as migrações pendentes |
-| `npm test` | Executa os testes de integração com PostgreSQL e de localização |
+| `npm test` | Executa os testes de integração com PostgreSQL e os testes de localização e indicadores |
 | `npm run build` | Gera o frontend em `apps/web/dist` |
 | `npm run preview` | Serve o build do frontend |
 
@@ -49,6 +49,16 @@ A SPA usa apenas o arquivo `apps/web/index.html`. Na hospedagem, redirecione int
 Após configurar o banco, mantenha `npm run api` e `npm run dev` em terminais separados. O frontend usa a API para autenticação, perfil, grupos e candidaturas. Os registros do antigo protótipo local permanecem no navegador e não são importados. Para produção, encaminhe `/api` ao Express antes do redirecionamento da SPA.
 
 Para compartilhar, crie um grupo, copie o link ou o código do convite nos detalhes do grupo, envie a quem vai participar e selecione o grupo na candidatura. Os membros podem ler todos os campos compartilhados. Só o autor pode editar ou excluir.
+
+## Painel de indicadores
+
+Em **Início**, escolha o grupo pelo carrossel ou selecione **Minhas candidaturas** no painel. A visão pessoal reúne todas as suas candidaturas. A coletiva considera apenas as vagas compartilhadas com o grupo ativo por integrantes atuais.
+
+O filtro considera a data de cadastro da vaga, incluindo o dia atual no fuso local. Escolha todo o período ou os últimos 7, 30 ou 90 dias. O filtro se aplica ao painel. O mapa e os totais do carrossel mantêm seu próprio contexto.
+
+A taxa divide o número de vagas com **Recebeu resposta?** marcado como **Sim** pelo total de candidaturas da seleção. Sem candidaturas, o painel exibe um traço. O ranking ordena por quantidade de respostas e mostra a taxa individual.
+
+O plano de mudança mostra a proporção de integrantes atuais com pelo menos uma candidatura aprovada na cidade de destino. Também conta pessoas com candidatura e com entrevista registrada nessa cidade. Cada pessoa conta uma vez por indicador. Alterações de status, destino ou compartilhamento atualizam os números.
 
 ## Mapa e localização
 

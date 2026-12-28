@@ -1,0 +1,108 @@
+.indicators {
+  --accent: #316a47;
+  --tint: #edf5ed;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.indicators h3,
+.indicators p {
+  margin: 0;
+  font-size: inherit;
+}
+.indicators .response-total,
+.indicators .response-person-name,
+.indicators .response-chart-row > strong {
+  font-size: 11px;
+}
+.indicators .response-chart-row > strong {
+  width: auto;
+  white-space: nowrap;
+}
+.indicator-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(125px, 100%), 1fr));
+  gap: 8px;
+}
+.indicator-filters label {
+  min-width: 0;
+  font-size: 11px;
+}
+.indicator-filters select {
+  margin-top: 4px;
+  display: block;
+  width: 100%;
+  padding: 8px 4px;
+  border: 1px solid #86998866;
+  border-radius: 8px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-overflow: ellipsis;
+}
+.indicator-filters option {
+  color: CanvasText;
+  background: Canvas;
+}
+.rate-summary,
+.indicator-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rate-summary {
+  padding: 12px;
+  border-radius: 10px;
+  color: var(--accent);
+  background: var(--tint);
+}
+.rate-summary strong {
+  font-size: 26px;
+  line-height: 1.2;
+}
+.indicator-line {
+  justify-content: space-between;
+}
+.indicator-line strong {
+  color: var(--accent);
+  font-size: 17px;
+}
+.move-progress {
+  display: grid;
+  gap: 7px;
+  border-top: 1px solid #86998844;
+  padding-top: 12px;
+}
+.move-progress progress {
+  width: 100%;
+  accent-color: var(--accent);
+  height: 12px;
+}
+.indicators .response-action {
+  margin-top: 0;
+  font-size: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  .indicators {
+    --accent: #b3dfb2;
+    --tint: #27372a;
+    color: #d6e3d5;
+  }
+}
+@supports (grid-template-columns: subgrid) {
+  .indicators .response-chart {
+    grid-template-columns: 23px minmax(0, 25%) 1fr auto;
+    column-gap: 7px;
+  }
+  .indicators .response-chart-row {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+  .indicators .response-person-name {
+    width: 100%;
+  }
+}

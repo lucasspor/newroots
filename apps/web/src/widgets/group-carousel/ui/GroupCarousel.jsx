@@ -72,6 +72,7 @@ export function GroupCarousel({
           ›
         </button>
       </div>
+      <p style={{ fontSize: "11px" }}>Candidaturas · todo o período</p>
       <div className="member-application-bars">
         {stats.map(({ person, applicationCount }) => (
           <div
