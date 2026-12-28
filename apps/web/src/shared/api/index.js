@@ -21,7 +21,10 @@ export async function api(path, method = "GET", body, signal) {
   if (response.status === 401 && path !== "/auth/login")
     window.dispatchEvent(new Event("session-ended"));
   if (!response.ok || !data)
-    throw Error(data?.error || "Serviço indisponível. Tente novamente.");
+    throw Object.assign(
+      Error(data?.error || "Serviço indisponível. Tente novamente."),
+      { status: response.status },
+    );
   return data;
 }
 

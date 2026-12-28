@@ -8,10 +8,23 @@ function loadGoogle() {
       const script = document.createElement("script");
       script.src = "https://accounts.google.com/gsi/client";
       script.async = true;
-      script.onload = () => resolve(window.google.accounts.id);
-      script.onerror = () => {
+      const fail = () => {
         scriptReady = null;
         reject(Error("Não foi possível carregar o Google."));
+      };
+      const timeout = setTimeout(() => {
+        script.remove();
+        fail();
+      }, 15000);
+      script.onerror = () => {
+        clearTimeout(timeout);
+        fail();
+      };
+      script.onload = () => {
+        clearTimeout(timeout);
+        const google = window.google?.accounts?.id;
+        if (google) resolve(google);
+        else fail();
       };
       document.head.appendChild(script);
     });
@@ -47,7 +60,12 @@ export function GoogleLogin({ onAuth, onConfirm }) {
           try {
             await callback.current(credential);
           } catch (error) {
-            if (active) setMessage(error.message);
+            if (active)
+              setMessage(
+                error.status === 409 && !onConfirm
+                  ? "Já existe uma conta com este e-mail. Entre com a senha ou use a recuperação de acesso."
+                  : error.message,
+              );
           }
         },
       });
