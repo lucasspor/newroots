@@ -1,3 +1,4 @@
+import { invitation } from "../entities/group/invite.js";
 import React, { useEffect, useState } from "react";
 import { getCurrentPage, getCurrentId } from "./routes.js";
 import {
@@ -53,36 +54,45 @@ function Router() {
     queryKey: ["session"],
     queryFn: ({ signal }) => api("/auth/me", "GET", undefined, signal),
   });
-  const [path, setPath] = useState(location.pathname + location.search);
+  const [path, setPath] = useState(
+    location.pathname + location.search + location.hash,
+  );
   const page = getCurrentPage();
+  const invite = invitation(location.hash);
+  const home = invite ? "/grupos" + location.hash : "/inicio";
   const user = session.data;
   const reset = page === "recovery" && location.hash.startsWith("#token=");
   const isPublic = ["login", "signup", "recovery"].includes(page);
   function navigate(target, replace = false) {
-    if (location.pathname + location.search !== target)
+    if (invite && !user && ["/", "/criar-conta"].includes(target))
+      target += location.hash;
+    if (location.pathname + location.search + location.hash !== target)
       history[replace ? "replaceState" : "pushState"]({}, "", target);
-    setPath(location.pathname + location.search);
+    setPath(location.pathname + location.search + location.hash);
     window.scrollTo(0, 0);
   }
   function changeSession(account) {
     client.cancelQueries();
     client.removeQueries({ queryKey: ["workspace"] });
     client.setQueryData(["session"], account);
-    navigate(account ? "/inicio" : "/", true);
+    navigate(account ? home : "/", true);
   }
   useEffect(() => {
-    const back = () => setPath(location.pathname + location.search);
+    const back = () =>
+      setPath(location.pathname + location.search + location.hash);
     const expire = () => changeSession(null);
     window.addEventListener("popstate", back);
+    window.addEventListener("hashchange", back);
     window.addEventListener("session-ended", expire);
     return () => {
       window.removeEventListener("popstate", back);
+      window.removeEventListener("hashchange", back);
       window.removeEventListener("session-ended", expire);
     };
   }, []);
   useEffect(() => {
     if (user === undefined) return;
-    if (user && isPublic && !reset) navigate("/inicio", true);
+    if (user && isPublic && !reset) navigate(home, true);
     if (!user && !isPublic) navigate("/", true);
     if (!user) client.removeQueries({ queryKey: ["workspace"] });
     document.title = page === "signup" ? "Criar conta | Newroots" : "Newroots";
@@ -139,7 +149,12 @@ function Workspace({ page, user, navigate, onLogout }) {
   async function write(path, method, body) {
     const result = await api(path, method, body);
     if (path === "/auth/me") client.setQueryData(["session"], result);
-    await client.invalidateQueries({ queryKey, exact: method === "DELETE" });
+    await client.invalidateQueries({
+      queryKey,
+      exact:
+        path.endsWith("/leave") ||
+        (method === "DELETE" && path.startsWith("/applications/")),
+    });
     return result;
   }
   if (query.isError) return <Feedback retry={query.refetch} />;
@@ -170,10 +185,18 @@ function Workspace({ page, user, navigate, onLogout }) {
         />
       );
     case "groups":
-      return <GroupsPage {...props} />;
+      return (
+        <GroupsPage
+          key={location.hash}
+          {...props}
+          invite={invitation(location.hash)}
+        />
+      );
     case "groupDetail":
       return (
         <GroupDetailPage
+          key={id}
+          write={write}
           navigate={navigate}
           group={groups.find((g) => g.id === id)}
           applications={applications.filter((a) => a.groupId === id)}

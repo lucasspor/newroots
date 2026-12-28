@@ -1,22 +1,35 @@
+import { useQuery } from "@tanstack/react-query";
+import { api, useAction } from "../../../shared/api/index.js";
+import { parseInvite } from "../../../entities/group/invite.js";
+import { Members, Activity } from "./GroupControls.jsx";
+import "./groups.css";
 import React, { useState } from "react";
 import { WorkspaceFrame } from "../../../widgets/workspace-layout/index.js";
-import { useAction } from "../../../shared/api/index.js";
-import { useUser } from "../../../entities/session/index.js";
-export function GroupsPage({ groups, navigate, write }) {
+
+export function GroupsPage({ groups, navigate, write, invite }) {
   const { message, pending, run } = useAction();
   const [name, setName] = useState("");
   const [city, setCity] = useState("");
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(invite);
+  const [joining, setJoining] = useState(false);
+  const preview = useQuery({
+    queryKey: ["invite", invite],
+    enabled: Boolean(invite),
+    gcTime: 0,
+    queryFn: ({ signal }) =>
+      api("/groups/preview", "POST", { inviteCode: invite }, signal),
+  });
   function create(event) {
     event.preventDefault();
     const join = event.currentTarget.id === "join";
+    setJoining(join);
     run(async () => {
       const group = await write(
         join ? "/groups/join" : "/groups",
         "POST",
-        join ? { inviteCode: code.trim() } : { name, city },
+        join ? { inviteCode: parseInvite(code) } : { name, city },
       );
-      navigate("/grupos/" + group.id);
+      navigate("/grupos/" + group.id, Boolean(invite));
     });
   }
   return (
@@ -27,6 +40,38 @@ export function GroupsPage({ groups, navigate, write }) {
       description="Compartilhe oportunidades e acompanhe os planos de quem vai com você."
       navigate={navigate}
     >
+      {invite && (
+        <section className="dash-card invite-review">
+          <span className="section-kicker">CONVITE DE GRUPO</span>
+          {preview.isPending ? (
+            <p>Consultando convite…</p>
+          ) : preview.isError ? (
+            <p role="alert">{preview.error.message}</p>
+          ) : (
+            <>
+              <h2>
+                {preview.data.name} · {preview.data.city}
+              </h2>
+              <p>
+                O grupo verá seu nome e sua foto. Suas candidaturas continuam
+                privadas até você compartilhá-las.
+              </p>
+              <form id="join" onSubmit={create}>
+                <button className="add-application" disabled={pending}>
+                  Entrar no grupo
+                </button>
+              </form>
+              {joining && <p role="alert">{message}</p>}
+            </>
+          )}
+          <button
+            className="secondary-action"
+            onClick={() => navigate("/grupos", true)}
+          >
+            Dispensar convite
+          </button>
+        </section>
+      )}
       <div className="groups-layout">
         <section className="dash-card">
           <div className="card-heading">
@@ -95,7 +140,7 @@ export function GroupsPage({ groups, navigate, write }) {
               />
             </label>
             <div className="inline-message" role="status">
-              {message}
+              {!joining && message}
             </div>
             <button
               className="add-application"
@@ -105,31 +150,34 @@ export function GroupsPage({ groups, navigate, write }) {
               Criar grupo <span>→</span>
             </button>
           </form>
-          <div className="settings-divider" />
-          <h2>Entrar com convite</h2>
-          <form className="product-form" id="join" onSubmit={create}>
-            <label>
-              Código do convite
-              <input
-                required
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="Cole o código recebido"
-              />
-            </label>
-            <button disabled={pending} className="secondary-action">
-              Entrar no grupo
-            </button>
-          </form>
+          {!invite && (
+            <>
+              <div className="settings-divider" />
+              <h2>Entrar com convite</h2>
+              <form className="product-form" id="join" onSubmit={create}>
+                <label>
+                  Código ou link do convite
+                  <input
+                    required
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    placeholder="Cole o convite recebido"
+                  />
+                </label>
+                {joining && <span role="alert">{message}</span>}
+                <button disabled={pending} className="secondary-action">
+                  Entrar no grupo
+                </button>
+              </form>
+            </>
+          )}
         </section>
       </div>
     </WorkspaceFrame>
   );
 }
 
-export function GroupDetailPage({ group, navigate, applications }) {
-  const user = useUser();
-  const [notice, setNotice] = useState("");
+export function GroupDetailPage({ group, navigate, applications, write }) {
   if (!group)
     return (
       <WorkspaceFrame
@@ -203,58 +251,10 @@ export function GroupDetailPage({ group, navigate, applications }) {
               </button>
             </div>
           ))}
+
+          <Activity group={group} />
         </section>
-        <aside className="dash-card members-card">
-          <span className="section-kicker">PESSOAS</span>
-          <h2>No plano com você</h2>
-          {group.people.map((person) => (
-            <div className="member-row" key={person.id}>
-              <span className="group-avatar g-a">
-                {person.photo ? (
-                  <img alt="" src={person.photo} />
-                ) : (
-                  person.name[0]
-                )}
-              </span>
-              <span>
-                <strong>
-                  {person.name}
-                  {user.id === person.id ? " (você)" : ""}
-                </strong>
-                <small>
-                  {person.applications} candidaturas · {person.responses}{" "}
-                  respostas
-                </small>
-              </span>
-            </div>
-          ))}
-          {group.inviteCode && (
-            <div className="product-form">
-              <label>
-                Código do convite
-                <input
-                  readOnly
-                  onFocus={(e) => e.target.select()}
-                  value={group.inviteCode}
-                />
-              </label>
-              <button
-                className="outline-action"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(group.inviteCode);
-                    setNotice("Código copiado.");
-                  } catch {
-                    setNotice("Selecione e copie o código acima.");
-                  }
-                }}
-              >
-                Copiar código
-              </button>
-              <small role="status">{notice}</small>
-            </div>
-          )}
-        </aside>
+        <Members group={group} navigate={navigate} write={write} />
       </div>
     </WorkspaceFrame>
   );

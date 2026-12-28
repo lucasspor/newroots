@@ -1,0 +1,92 @@
+.group-controls,
+.group-activity,
+.invite-review {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.invite-review {
+  margin-bottom: 16px;
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.group-controls .member-row strong {
+  font-size: 13px;
+}
+.group-controls .member-row small,
+.group-controls small,
+.group-activity time {
+  font-size: 12px;
+  color: inherit;
+  opacity: 0.8;
+}
+.group-controls .group-avatar {
+  flex: none;
+}
+.group-controls summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+.group-person details {
+  margin: 0 0 12px 4px;
+}
+.group-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.group-person .group-buttons {
+  margin: 10px 0;
+}
+.group-block {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid #95a19555;
+}
+.group-controls .leave-confirm {
+  background: #973a36;
+  color: white;
+}
+.group-controls p[role="status"]:not(:empty) {
+  margin: 12px 0;
+}
+.group-activity ol {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+.group-activity li {
+  display: grid;
+  gap: 3px;
+  padding: 12px 0 12px 18px;
+  position: relative;
+}
+.group-activity li::before {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: 18px;
+  height: 8px;
+  width: 8px;
+  border-radius: 50%;
+  background: #6ca078;
+}
+.group-activity li + li {
+  border-top: 1px solid #95a19533;
+}
+.group-detail-grid .card-heading {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.group-detail-grid .large-highlight {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+@media (prefers-color-scheme: dark) {
+  .group-controls .member-row strong {
+    color: inherit;
+  }
+}

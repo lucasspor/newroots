@@ -48,7 +48,7 @@ A SPA usa apenas o arquivo `apps/web/index.html`. Na hospedagem, redirecione int
 
 Após configurar o banco, mantenha `npm run api` e `npm run dev` em terminais separados. O frontend usa a API para autenticação, perfil, grupos e candidaturas. Os registros do antigo protótipo local permanecem no navegador e não são importados. Para produção, encaminhe `/api` ao Express antes do redirecionamento da SPA.
 
-Para compartilhar, crie um grupo, envie o código exibido ao criador e selecione o grupo na candidatura. Os membros podem ler todos os campos compartilhados. Só o autor pode editar ou excluir. O mapa usa coordenadas aproximadas para bairros cadastrados de Curitiba, São Paulo e Florianópolis.
+Para compartilhar, crie um grupo, copie o link ou o código do convite nos detalhes do grupo, envie a quem vai participar e selecione o grupo na candidatura. Os membros podem ler todos os campos compartilhados. Só o autor pode editar ou excluir. O mapa usa coordenadas aproximadas para bairros cadastrados de Curitiba, São Paulo e Florianópolis.
 
 ## Organização do código
 

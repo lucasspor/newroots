@@ -1,3 +1,4 @@
+import { logActivity } from "./groupActivity.js";
 // Lock owned groups before checking membership so a concurrent join cannot be lost.
 export async function deleteAccount(client, id, transfers) {
   const { rows: groups } = await client.query(
@@ -17,13 +18,18 @@ export async function deleteAccount(client, id, transfers) {
   }
   await client.query('DELETE FROM applications WHERE "ownerId"=$1', [id]);
   for (const { groupId, next } of plan) {
-    if (next)
+    if (next) {
       await client.query(
         "UPDATE groups SET owner_id=$1,invite_code=gen_random_uuid() WHERE id=$2",
         [next, groupId],
       );
-    else await client.query("DELETE FROM groups WHERE id=$1", [groupId]);
+      await logActivity(client, groupId, id, "transferred", next);
+    } else await client.query("DELETE FROM groups WHERE id=$1", [groupId]);
   }
+  await client.query(
+    "INSERT INTO group_activity(group_id,event) SELECT group_id,'left' FROM members WHERE user_id=$1",
+    [id],
+  );
   await client.query("DELETE FROM users WHERE id=$1", [id]);
   return true;
 }

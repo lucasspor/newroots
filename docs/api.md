@@ -37,7 +37,14 @@ Use o prefixo `/api`. Envie JSON com `Content-Type: application/json` nas escrit
 | POST | /auth/logout | Revoga a sessão |
 | GET | /groups | Grupos do usuário, membros e totais de candidaturas e respostas por pessoa |
 | POST | /groups | name, city. O criador recebe inviteCode |
-| POST | /groups/join | inviteCode recebido do criador |
+| POST | /groups/preview | Recebe inviteCode e mostra nome e destino antes de entrar |
+| POST | /groups/join | Entra pelo inviteCode atual. Repetir a entrada não duplica o membro |
+| POST | /groups/:id/invite | Substitui o convite atual |
+| PATCH | /groups/:id | Altera city |
+| PATCH | /groups/:id/members/:userId | Define role como admin ou member |
+| DELETE | /groups/:id/members/:userId | Remove outro participante |
+| POST | /groups/:id/leave | Recebe {} para participantes, successorId para o responsável ou close igual a true para encerrar um grupo individual |
+| GET | /groups/:id/activity | Retorna items e next. Use before com o valor de next para consultar a página seguinte |
 | GET | /applications | Candidaturas próprias. Com scope=visible, inclui vagas compartilhadas com o usuário. Com groupId, lista as compartilhadas naquele grupo |
 | POST | /applications | Exige role, company, city. Começa como Candidatura enviada |
 | GET | /applications/:id | Detalhes para o autor e membros do grupo selecionado |
@@ -94,3 +101,11 @@ O PostgreSQL registra a criação e as mudanças de etapa na mesma transação d
 - `changed` registra a transição entre duas etapas.
 
 Ao compartilhar a vaga, o grupo atual pode ler todo o histórico. Tornar a vaga privada revoga esse acesso. Excluir a candidatura apaga também o histórico.
+
+## Grupos e privacidade
+
+O responsável (`owner`) gerencia membros e permissões. Responsável e administradores (`admin`) podem alterar o destino e compartilhar ou renovar o convite. Todos os participantes, inclusive membros (`member`), podem compartilhar suas próprias vagas e consultar as atividades. Quem recebe um link `/grupos#convite=...` precisa se autenticar e confirmar a entrada. O link e o código dão o mesmo acesso e são substituídos na renovação, saída, remoção ou rebaixamento de um administrador.
+
+Ao sair ou ser removido, o participante conserva suas candidaturas e os históricos pessoais. As vagas desse grupo tornam-se privadas. O último responsável precisa confirmar o encerramento se estiver sozinho ou indicar um sucessor se houver outros membros.
+
+O histórico registra eventos a partir da migração 005 em páginas de 30. Não inclui entrevistas nem anotações. Ao apagar, mover ou parar de compartilhar uma vaga, os eventos dessa vaga saem do histórico do grupo anterior.

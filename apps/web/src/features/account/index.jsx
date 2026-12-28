@@ -79,7 +79,7 @@ export function Account({ user, groups, onLogout }) {
 function DeleteAccount({ user, groups, onLogout }) {
   const { pending, message, run } = useAction();
   const [confirmGoogle, setConfirmGoogle] = React.useState(null);
-  const owned = groups.filter((g) => g.inviteCode);
+  const owned = groups.filter((g) => g.role === "owner");
   async function remove(body) {
     await api("/auth/me", "DELETE", body);
     onLogout();

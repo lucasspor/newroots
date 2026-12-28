@@ -42,7 +42,7 @@ export function DashboardPage({
     >
       <div className="home-feature-grid">
         <DestinationMap
-          key={(activeGroup?.id || "") + user.destination}
+          key={(activeGroup?.id || "") + activeGroup?.city + user.destination}
           userId={user.id}
           destination={activeGroup?.city || user.destination}
           applications={applications.filter(

@@ -5,14 +5,6 @@
 - [ ] Configurar o SMTP de produção e confirmar a entrega do link de recuperação em uma caixa real.
 - [ ] Configurar o ID do Google e validar cadastro, login e exclusão com o provedor real.
 
-## Grupos
-
-- [ ] Convidar pessoas por link.
-- [ ] Sair de um grupo.
-- [ ] Gerenciar membros e suas permissões.
-- [ ] Alterar o destino da mudança do grupo.
-- [ ] Consultar o histórico de atividades do grupo.
-
 ## Mapa e localização
 
 - [ ] Filtrar candidaturas por estado (UF).
