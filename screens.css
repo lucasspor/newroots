@@ -1,0 +1,791 @@
+.application-row-button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.application-row-button:hover {
+  background: #fafcf9;
+}
+.application-filters {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 190px 155px;
+  gap: 9px;
+  margin: 17px 0 4px;
+}
+.application-filters input,
+.application-filters select,
+.product-form input,
+.product-form select,
+.product-form textarea,
+.detail-fields input,
+.detail-fields select,
+.detail-fields textarea {
+  width: 100%;
+  border: 1px solid #e3e9e2;
+  border-radius: 7px;
+  background: #fff;
+  color: #364339;
+  padding: 10px 11px;
+  font:
+    500 10px "DM Sans",
+    sans-serif;
+  outline: none;
+}
+.application-filters input:focus,
+.application-filters select:focus,
+.product-form input:focus,
+.product-form select:focus,
+.product-form textarea:focus,
+.detail-fields input:focus,
+.detail-fields select:focus,
+.detail-fields textarea:focus {
+  border-color: #7da385;
+  box-shadow: 0 0 0 3px #3a774714;
+}
+.application-filters input::placeholder,
+.product-form input::placeholder,
+.product-form textarea::placeholder {
+  color: #a5aea6;
+}
+.app-list-card {
+  min-height: 330px;
+}
+.app-list-card .application-row {
+  min-height: 66px;
+}
+.empty-state {
+  min-height: 170px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 7px;
+  color: #839187;
+  text-align: center;
+}
+.empty-state > span {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #f1f5ef;
+  color: #6e9274;
+  font-size: 19px;
+}
+.empty-state strong {
+  font:
+    600 11px Manrope,
+    sans-serif;
+  color: #5c6b5e;
+}
+.empty-state small {
+  font-size: 9px;
+  color: #9aa49b;
+}
+.form-card {
+  max-width: 820px;
+}
+.form-card-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.form-card-heading h2,
+.detail-side h2,
+.journey-side h2,
+.create-group-card h2,
+.members-card h2,
+.settings-side h2 {
+  margin: 5px 0 4px;
+  font:
+    650 15px Manrope,
+    sans-serif;
+  color: #2f3c32;
+}
+.form-card-heading p,
+.create-group-card > p,
+.settings-side > p {
+  margin: 0;
+  color: #89958b;
+  font-size: 9px;
+  line-height: 1.5;
+}
+.step-number {
+  width: 31px;
+  height: 31px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #eaf2e7;
+  color: #55805d;
+  font:
+    700 11px Manrope,
+    sans-serif;
+}
+.product-form {
+  display: grid;
+  gap: 12px;
+}
+.product-form label,
+.detail-fields label {
+  display: grid;
+  gap: 6px;
+  color: #58665a;
+  font-size: 9px;
+  font-weight: 600;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.full-field {
+  grid-column: 1/-1;
+}
+.product-form input,
+.product-form select,
+.detail-fields input,
+.detail-fields select {
+  height: 39px;
+}
+.product-form textarea,
+.detail-fields textarea {
+  resize: vertical;
+  min-height: 72px;
+}
+.inline-message {
+  min-height: 14px;
+  color: #b35d50;
+  font-size: 9px;
+}
+.success-text {
+  color: #56815d;
+}
+.form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 5px;
+}
+.secondary-action {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid #e3e9e2;
+  border-radius: 7px;
+  background: #fff;
+  color: #647368;
+  font:
+    600 9px "DM Sans",
+    sans-serif;
+  cursor: pointer;
+}
+.form-actions .inline-message {
+  margin-right: auto;
+}
+.detail-grid,
+.journey-layout,
+.groups-layout,
+.group-detail-grid,
+.settings-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(245px, 0.8fr);
+  gap: 14px;
+  align-items: start;
+}
+.detail-main {
+  padding: 20px;
+}
+.detail-company {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.detail-company .company-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  font-size: 16px;
+}
+.detail-company h2 {
+  margin: 3px 0;
+  font:
+    700 18px Manrope,
+    sans-serif;
+  letter-spacing: -0.5px;
+  color: #2b382e;
+}
+.detail-company p {
+  margin: 0;
+  color: #8e998f;
+  font-size: 9px;
+}
+.detail-rule,
+.settings-divider {
+  height: 1px;
+  background: #edf1ec;
+  margin: 18px 0;
+}
+.detail-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+.detail-side {
+  padding: 18px;
+}
+.detail-side > .status-pill {
+  display: inline-flex;
+  margin: 13px 0 3px;
+}
+.detail-side > p {
+  color: #8c978e;
+  font-size: 9px;
+  line-height: 1.6;
+}
+.external-job {
+  display: inline-block;
+  margin-top: 4px;
+  color: #4d8058;
+  font-size: 9px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.detail-tip {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  margin-top: 18px;
+  border-radius: 7px;
+  background: #f4f7f1;
+  color: #849a68;
+  font-size: 12px;
+}
+.detail-tip span {
+  color: #7e8a7e;
+  font-size: 8px;
+  line-height: 1.5;
+}
+.journey-roadmap {
+  padding: 19px 20px;
+}
+.dark-level {
+  color: #5d7d5e;
+  border-color: #dce8d9;
+}
+.journey-progress-large {
+  padding: 15px 0 10px;
+}
+.journey-progress-large > div:first-child {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  margin-bottom: 8px;
+}
+.journey-progress-large strong {
+  font:
+    700 18px Manrope,
+    sans-serif;
+  color: #47704d;
+}
+.journey-progress-large span {
+  font-size: 9px;
+  color: #929d93;
+}
+.journey-progress-large .destination-bar {
+  background: #e9eee7;
+}
+.journey-progress-large .destination-bar i {
+  background: #6e9c75;
+}
+.roadmap-list {
+  margin-top: 9px;
+}
+.roadmap-step {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 66px;
+  padding: 11px 0;
+  border-top: 1px solid #f0f2ef;
+}
+.roadmap-step:not(:last-child):before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 35px;
+  bottom: -7px;
+  border-left: 1px dashed #d9e3d7;
+}
+.roadmap-marker {
+  z-index: 1;
+  width: 25px;
+  height: 25px;
+  flex: none;
+  border: 1px solid #dce5da;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: #88978a;
+  font-size: 9px;
+  font-weight: 600;
+}
+.roadmap-step.done .roadmap-marker {
+  background: #e7f1e4;
+  color: #4e8058;
+  border-color: #e7f1e4;
+}
+.roadmap-step.current .roadmap-marker {
+  border-color: #80a884;
+  color: #4e8058;
+  box-shadow: 0 0 0 3px #e9f2e8;
+}
+.roadmap-step > div {
+  padding-top: 2px;
+}
+.roadmap-step > div strong {
+  color: #526054;
+  font-size: 10px;
+}
+.roadmap-step > div p {
+  margin: 4px 0 0;
+  color: #97a098;
+  font-size: 8px;
+  line-height: 1.4;
+}
+.roadmap-now {
+  margin-left: auto;
+  margin-top: 3px;
+  color: #5d8b64;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+.journey-side {
+  padding: 19px;
+}
+.xp-total {
+  margin-top: 18px;
+  color: #365b3f;
+  font:
+    700 29px Manrope,
+    sans-serif;
+}
+.xp-total small {
+  font-size: 11px;
+  color: #849986;
+}
+.xp-bar {
+  height: 5px;
+  margin-top: 7px;
+  background: #edf1eb;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.xp-bar i {
+  display: block;
+  width: 60%;
+  height: 100%;
+  background: #86a96f;
+}
+.journey-side > p {
+  margin: 7px 0 16px;
+  color: #9aa49a;
+  font-size: 8px;
+}
+.achievement {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid #edf1eb;
+  background: #fbfcfa;
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 13px;
+}
+.achievement > span {
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: #edf3e7;
+  color: #91a563;
+}
+.achievement > div {
+  display: grid;
+  gap: 3px;
+}
+.achievement strong {
+  font-size: 8px;
+  color: #58675a;
+}
+.achievement small {
+  font-size: 7px;
+  color: #9aa39b;
+}
+.achievement > b {
+  margin-left: auto;
+  color: #648965;
+  font-size: 8px;
+  white-space: nowrap;
+}
+.groups-layout {
+  grid-template-columns: minmax(0, 1.2fr) minmax(250px, 0.8fr);
+}
+.group-list {
+  margin-top: 12px;
+}
+.group-list-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 62px;
+  padding: 10px 4px;
+  border: 0;
+  border-top: 1px solid #eef1ed;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+.group-list-item > div:nth-child(2) {
+  display: grid;
+  gap: 4px;
+}
+.group-list-item > div:nth-child(2) strong {
+  font-size: 10px;
+  color: #3e4b40;
+}
+.group-list-item > div:nth-child(2) span {
+  font-size: 8px;
+  color: #97a198;
+}
+.group-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #edf4ea;
+  color: #598062;
+  font-size: 16px;
+}
+.group-icon-1 {
+  background: #f3eee5;
+  color: #a38252;
+}
+.group-icon-2 {
+  background: #efedf6;
+  color: #8170a5;
+}
+.group-updates {
+  margin-left: auto;
+  color: #769176;
+  font-size: 8px;
+}
+.create-group-card {
+  padding: 18px;
+}
+.create-group-card > p {
+  margin-bottom: 14px;
+}
+.group-detail-grid {
+  grid-template-columns: minmax(0, 1.25fr) minmax(230px, 0.75fr);
+}
+.large-highlight {
+  margin: 13px 0 0;
+  min-height: 58px;
+}
+.large-highlight > p {
+  flex: 1;
+}
+.large-highlight .secondary-action {
+  min-height: 29px;
+  white-space: nowrap;
+  padding: 0 9px;
+}
+.member-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 0;
+  border-top: 1px solid #f0f2ef;
+}
+.members-card h2 {
+  margin-bottom: 14px;
+}
+.member-row > span:last-child {
+  display: grid;
+  gap: 3px;
+}
+.member-row strong {
+  font-size: 9px;
+  color: #526054;
+}
+.member-row small {
+  font-size: 7px;
+  color: #9ba49c;
+}
+.members-card .outline-action {
+  margin-top: 9px;
+}
+.settings-layout {
+  grid-template-columns: minmax(0, 1.2fr) minmax(230px, 0.8fr);
+}
+.settings-avatar {
+  width: 38px;
+  height: 38px;
+}
+.settings-preference {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #f0f2ef;
+  color: #606c61;
+}
+.settings-preference > span:first-child {
+  display: grid;
+  gap: 4px;
+}
+.settings-preference strong {
+  font-size: 9px;
+}
+.settings-preference small {
+  color: #9aa49b;
+  font-size: 8px;
+  font-weight: 400;
+}
+.settings-preference input {
+  accent-color: #46794f;
+}
+.preference-value {
+  color: #52805a;
+  font-size: 8px;
+  font-weight: 600;
+}
+.settings-side {
+  padding: 18px;
+}
+.settings-side > p {
+  margin: 8px 0 15px;
+}
+.settings-side .outline-action {
+  text-align: center;
+}
+.settings-layout .form-actions {
+  margin-top: 15px;
+}
+@media (max-width: 820px) {
+  .application-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .application-filters input {
+    grid-column: 1/-1;
+  }
+  .detail-grid,
+  .journey-layout,
+  .groups-layout,
+  .group-detail-grid,
+  .settings-layout {
+    grid-template-columns: 1fr;
+  }
+  .form-card {
+    max-width: none;
+  }
+  .journey-side,
+  .detail-side {
+    max-width: none;
+  }
+}
+@media (max-width: 560px) {
+  .application-filters {
+    grid-template-columns: 1fr;
+  }
+  .application-filters input {
+    grid-column: auto;
+  }
+  .form-grid,
+  .detail-fields {
+    grid-template-columns: 1fr;
+  }
+  .full-field {
+    grid-column: auto;
+  }
+  .form-card-heading h2,
+  .detail-company h2 {
+    font-size: 14px;
+  }
+  .roadmap-step {
+    gap: 9px;
+  }
+  .roadmap-now {
+    font-size: 6px;
+  }
+  .group-list-item {
+    gap: 8px;
+  }
+  .group-updates {
+    font-size: 7px;
+  }
+  .large-highlight {
+    flex-wrap: wrap;
+  }
+  .large-highlight .secondary-action {
+    margin-left: 34px;
+  }
+  .form-actions {
+    flex-wrap: wrap;
+  }
+  .form-actions .inline-message {
+    width: 100%;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .application-row-button:hover {
+    background: #1e2920;
+  }
+  .application-filters input,
+  .application-filters select,
+  .product-form input,
+  .product-form select,
+  .product-form textarea,
+  .detail-fields input,
+  .detail-fields select,
+  .detail-fields textarea {
+    background: #202923;
+    border-color: #39473c;
+    color: #e0e9e0;
+  }
+  .application-filters input::placeholder,
+  .product-form input::placeholder,
+  .product-form textarea::placeholder {
+    color: #879389;
+  }
+  .empty-state > span {
+    background: #27352a;
+    color: #9bc79e;
+  }
+  .empty-state strong,
+  .form-card-heading h2,
+  .detail-side h2,
+  .journey-side h2,
+  .create-group-card h2,
+  .members-card h2,
+  .settings-side h2 {
+    color: #dce7dd;
+  }
+  .form-card-heading p,
+  .create-group-card > p,
+  .settings-side > p,
+  .inline-message {
+    color: #97a598;
+  }
+  .step-number {
+    background: #27392a;
+    color: #a9d2ae;
+  }
+  .secondary-action {
+    background: #202923;
+    border-color: #39473c;
+    color: #bbcfbe;
+  }
+  .detail-company h2 {
+    color: #e0e9e0;
+  }
+  .detail-company p {
+    color: #9ba79c;
+  }
+  .detail-rule,
+  .settings-divider,
+  .roadmap-step,
+  .group-list-item,
+  .member-row,
+  .settings-preference {
+    border-color: #313d33;
+  }
+  .detail-tip {
+    background: #263228;
+    color: #b0c591;
+  }
+  .detail-tip span {
+    color: #bdc9be;
+  }
+  .dark-level {
+    color: #aed0b0;
+    border-color: #3d5540;
+  }
+  .journey-progress-large strong,
+  .external-job,
+  .map-link {
+    color: #a3d2a9;
+  }
+  .journey-progress-large span,
+  .journey-side > p,
+  .roadmap-step > div p,
+  .achievement small,
+  .group-list-item > div:nth-child(2) span,
+  .member-row small,
+  .settings-preference small {
+    color: #94a195;
+  }
+  .journey-progress-large .destination-bar {
+    background: #344135;
+  }
+  .roadmap-marker {
+    background: #202923;
+    border-color: #3c493d;
+    color: #9aa89b;
+  }
+  .roadmap-step > div strong,
+  .achievement strong,
+  .group-list-item > div:nth-child(2) strong,
+  .member-row strong,
+  .settings-preference,
+  .settings-preference strong {
+    color: #c6d4c7;
+  }
+  .achievement {
+    background: #202923;
+    border-color: #344135;
+  }
+  .achievement > span {
+    background: #2c3a2a;
+    color: #bbd298;
+  }
+  .group-list-item {
+    background: #171f1a;
+  }
+  .group-icon {
+    background: #273a2a;
+    color: #a9d0ac;
+  }
+  .group-icon-1 {
+    background: #3a3325;
+    color: #d4b984;
+  }
+  .group-icon-2 {
+    background: #332d42;
+    color: #c1b4e0;
+  }
+  .group-updates,
+  .preference-value {
+    color: #a7d0ab;
+  }
+  .group-highlight {
+    border-color: #344135;
+  }
+  .settings-preference input {
+    accent-color: #a7d0ab;
+  }
+}

@@ -1,0 +1,122 @@
+.signup-content {
+  width: min(100%, 420px);
+}
+.signup-content .form-heading {
+  margin-bottom: 19px;
+}
+.signup-content .divider {
+  margin: 17px 0;
+}
+.signup-content .input-wrap {
+  height: 42px;
+  margin-bottom: 12px;
+}
+.signup-content form > label {
+  margin-bottom: 6px;
+}
+.signup-content .terms-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 1px 0 13px;
+  color: #77817a;
+  font-size: 10px;
+  line-height: 1.5;
+  font-weight: 400;
+}
+.signup-content .terms-check input {
+  accent-color: #2b684a;
+  margin: 2px 0 0;
+  flex: none;
+}
+.signup-content .terms-check a {
+  color: #2b684a;
+  text-decoration: none;
+  font-weight: 600;
+}
+.signup-content .terms-check a:hover {
+  text-decoration: underline;
+}
+.signup-content .form-message {
+  margin: -4px 0 7px;
+}
+.signup-content .signup-prompt {
+  margin-top: 14px;
+}
+.signup-progress {
+  width: 0 !important;
+}
+.signup-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 17px;
+  color: #bdcec2;
+  font-size: 10px;
+}
+.signup-note-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: #d0ef761b;
+  color: #d0ef76;
+  display: grid;
+  place-items: center;
+}
+@media (max-height: 790px) and (min-width: 701px) {
+  .signup-content .form-heading {
+    margin-bottom: 14px;
+  }
+  .signup-content .divider {
+    margin: 12px 0;
+  }
+  .signup-content .input-wrap {
+    height: 38px;
+    margin-bottom: 9px;
+  }
+  .signup-content .terms-check {
+    margin-bottom: 8px;
+  }
+  .signup-content .form-footer {
+    bottom: 14px;
+  }
+}
+@media (max-width: 700px) {
+  .signup-content {
+    margin: 0 auto;
+  }
+  .signup-content .form-heading h2 {
+    font-size: 27px;
+  }
+  .signup-content .input-wrap {
+    height: 44px;
+    margin-bottom: 12px;
+  }
+  .signup-content .divider {
+    margin: 15px 0;
+  }
+  .signup-content .terms-check {
+    margin: 1px 0 12px;
+  }
+  .signup-content .signup-prompt {
+    margin-top: 14px;
+  }
+  .form-panel:has(.signup-content) {
+    padding-top: 24px;
+    padding-bottom: 68px;
+  }
+  .form-panel:has(.signup-content) .mobile-brand {
+    margin-bottom: 25px;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .signup-content .terms-check {
+    color: #aab4ac;
+  }
+  .signup-content .terms-check a {
+    color: #a6d8b2;
+  }
+  .signup-content .terms-check input {
+    accent-color: #a6d8b2;
+  }
+}
