@@ -139,7 +139,7 @@ function Workspace({ page, user, navigate, onLogout }) {
   async function write(path, method, body) {
     const result = await api(path, method, body);
     if (path === "/auth/me") client.setQueryData(["session"], result);
-    await client.invalidateQueries({ queryKey });
+    await client.invalidateQueries({ queryKey, exact: method === "DELETE" });
     return result;
   }
   if (query.isError) return <Feedback retry={query.refetch} />;

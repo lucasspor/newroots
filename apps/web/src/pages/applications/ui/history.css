@@ -1,0 +1,55 @@
+.status-history {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid #879c8938;
+  --marker: #35744e;
+}
+.status-history ol {
+  list-style: none;
+  padding: 0;
+  margin: 18px 0 0 5px;
+}
+.status-history li {
+  display: grid;
+  gap: 3px;
+  position: relative;
+  padding: 0 0 18px 18px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.status-history li:last-child {
+  padding-bottom: 0;
+}
+.status-history li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 13px;
+  bottom: -3px;
+  border-left: 1px solid #879c8980;
+}
+.status-history li::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #94aa9b;
+}
+.status-history li:first-child::after {
+  background: var(--marker);
+  box-shadow: 0 0 0 4px #78b68d33;
+}
+.status-history li:first-child strong {
+  color: var(--marker);
+}
+.status-history :is(span, time) {
+  font-size: 11px;
+  opacity: 0.8;
+}
+@media (prefers-color-scheme: dark) {
+  .status-history {
+    --marker: #98d9ab;
+  }
+}

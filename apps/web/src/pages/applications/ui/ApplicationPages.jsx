@@ -1,3 +1,4 @@
+import { StatusHistory } from "./StatusHistory.jsx";
 import { useAction } from "../../../shared/api/index.js";
 import { useUser } from "../../../entities/session/index.js";
 import React, { useState } from "react";
@@ -179,8 +180,8 @@ function Sharing({ groups, value, onChange }) {
       </select>
       {value && (
         <small>
-          Todos no grupo poderão ver os detalhes, inclusive entrevista e
-          observações.
+          Todos no grupo poderão ver os detalhes, inclusive histórico de etapas,
+          entrevista e observações.
         </small>
       )}
     </label>
@@ -524,9 +525,7 @@ export function ApplicationDetailPage({
               Abrir link da vaga ↗
             </a>
           )}
-          <div className="detail-tip">
-            ✦ <span>Uma candidatura adicionada já começa como enviada.</span>
-          </div>
+          <StatusHistory applicationId={application.id} />
         </aside>
       </div>
     </WorkspaceFrame>
