@@ -12,8 +12,10 @@ Protótipo web em React e Vite para acompanhar carreira, candidaturas, grupos e 
 
 ## Rotas
 
+A SPA usa apenas o `index.html` da raiz. Na hospedagem, redirecione internamente as rotas sem arquivo correspondente para esse HTML, preservando a URL.
+
 - `/` — login
-- `/criar-conta/` — cadastro
+- `/criar-conta` — cadastro
 - `/inicio` — página principal
 - `/recuperar-senha` — recuperação de acesso
 - `/candidaturas` — lista e filtros de candidaturas

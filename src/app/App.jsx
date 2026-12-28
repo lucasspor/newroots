@@ -3,11 +3,9 @@ import { getCurrentPage, getCurrentId } from "./routes.js";
 import { usePersistentState } from "./usePersistentState.js";
 import { initialApplications } from "../entities/application/index.js";
 import { initialGroups } from "../entities/group/index.js";
-import {
-  LoginPage,
-  SignupPage,
-  RecoveryPage,
-} from "../pages/authentication/index.js";
+import { LoginPage } from "../pages/login/index.js";
+import { SignupPage } from "../pages/sign-up/index.js";
+import { RecoveryPage } from "../pages/forgot-password/index.js";
 import { DashboardPage } from "../pages/dashboard/index.js";
 import {
   ApplicationsPage,
@@ -37,6 +35,10 @@ export default function App() {
     setPage(getCurrentPage());
     window.scrollTo({ top: 0, behavior: "instant" });
   };
+  useEffect(() => {
+    document.title = page === "signup" ? "Criar conta | Newroots" : "Newroots";
+  }, [page]);
+
   if (page === "signup") return <SignupPage navigate={navigate} />;
   if (page === "recovery") return <RecoveryPage navigate={navigate} />;
   if (page === "dashboard")
