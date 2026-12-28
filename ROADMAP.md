@@ -4,8 +4,3 @@
 
 - [ ] Configurar o SMTP de produção e confirmar a entrega do link de recuperação em uma caixa real.
 - [ ] Configurar o ID do Google e validar cadastro, login e exclusão com o provedor real.
-
-## Notificações
-
-- [ ] Avisar o grupo quando alguém compartilhar uma nova vaga.
-- [ ] Enviar lembretes de entrevistas ao candidato.

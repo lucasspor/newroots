@@ -56,6 +56,14 @@ Em **Minha jornada**, defina metas pessoais. Em **Meus grupos**, abra um grupo p
 
 Cada categoria tem uma medalha. Candidaturas contam todas as vagas, respostas contam as marcadas com “Sim”, entrevistas contam vagas com data ou etapa de entrevista marcada e aprovações contam as que estão em “Aprovado”. Os registros anteriores também contam. A maior meta atingida em cada categoria permanece registrada mesmo que o total diminua ou a meta seja removida. Essas medalhas são independentes do XP da jornada.
 
+## Notificações
+
+O sino fica no topo da área autenticada. Ative **Notificações de grupo** no perfil e salve para receber avisos de novos compartilhamentos feitos pelos demais integrantes. O aviso deixa de aparecer quando a vaga sai do grupo ou você perde o acesso.
+
+Entrevistas nas próximas 24 horas aparecem apenas para o candidato, no horário local do dispositivo. O lembrete expira no horário da entrevista e sai ao cancelar a data ou encerrar o processo. Alterar a data cria um novo lembrete. Abra um item para consultar a vaga ou marque todos como lidos.
+
+A central consulta a API ao abrir e a cada 30 segundos enquanto a aba está ativa. Os avisos são internos, sem envio externo de e-mail ou push. Não há chaves adicionais. Para login Google e recuperação por e-mail, veja o [guia do .env](docs/conta.md).
+
 ## Painel de indicadores
 
 Em **Início**, escolha o grupo pelo carrossel ou selecione **Minhas candidaturas** no painel. A visão pessoal reúne todas as suas candidaturas. A coletiva considera apenas as vagas compartilhadas com o grupo ativo por integrantes atuais.

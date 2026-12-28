@@ -12,8 +12,19 @@ async function setup(name) {
   await member("POST", "/groups/join", { inviteCode: group.inviteCode });
   return { owner, member, user, groupId: group.id };
 }
+const alerts = "/notifications";
+const read = (call, id) => call("PATCH", alerts + "/read", { ids: [id] }, 204);
 const when = (hours) =>
   new Date(Date.now() + 3600000 * hours).toISOString().slice(0, 16);
+const notify = (call, notifications) =>
+  call("PATCH", "/auth/me", {
+    name: "Pessoa",
+    city: "",
+    destination: "",
+    photo: "",
+    notifications,
+  });
+
 test("metas pessoais, coletivas, permissões e conquistas persistentes", async () => {
   const { owner, member, user, groupId } = await setup("goals");
   const goal = { metric: "applications", target: 2, groupId };
@@ -76,6 +87,70 @@ test("metas consideram dados existentes e distinguem entrevista de aprovação",
     [1, 1],
   );
 });
+test("avisos respeitam preferências, autoria, leitura, privacidade e saída", async () => {
+  const { owner, member, groupId } = await setup("alerts");
+  await client()("GET", alerts, undefined, 401);
+  await owner("POST", "/applications", { ...job, groupId }, 201);
+  await notify(member, true);
+  assert.deepEqual(await member("GET", alerts), []);
+  const a = await owner("POST", "/applications", { ...job, groupId }, 201);
+  const path = "/applications/" + a.id;
+  await owner("PATCH", path, { groupId, status: "Em análise" });
+  const [n] = await member("GET", alerts);
+  assert.equal(n.applicationId, a.id);
+  assert.equal((await member("GET", alerts)).length, 1);
+  assert.deepEqual(await owner("GET", alerts), []);
+  await read(owner, n.id);
+  assert.equal((await member("GET", alerts))[0].readAt, null);
+  await read(member, n.id);
+  assert.ok((await member("GET", alerts))[0].readAt);
+  await owner("PATCH", path, { groupId: null });
+  assert.deepEqual(await member("GET", alerts), []);
+  await owner("PATCH", path, { groupId });
+  assert.equal((await member("GET", alerts))[0].readAt, null);
+  await notify(member, false);
+  assert.deepEqual(await member("GET", alerts), []);
+  await member("POST", "/groups/" + groupId + "/leave", {}, 204);
+  await notify(member, true);
+  assert.deepEqual(await member("GET", alerts), []);
+});
+test("lembretes privados em 24 horas, reagendamento, fuso local e cancelamento", async () => {
+  const { owner, member, groupId } = await setup("agenda");
+  await notify(member, true);
+  const a = await owner(
+    "POST",
+    "/applications",
+    { ...job, groupId, interviewDate: when(26) },
+    201,
+  );
+  const change = (data) => owner("PATCH", "/applications/" + a.id, data);
+  const list = () => owner("GET", alerts);
+  assert.deepEqual(await list(), []);
+  await change({ interviewDate: when(22) });
+  const [first] = await list();
+  assert.equal(first.applicationId, a.id);
+  assert.deepEqual(
+    await owner("GET", alerts + "?zone=America%2FSao_Paulo"),
+    [],
+  );
+  await owner("GET", alerts + "?zone=NotReal", undefined, 400);
+  await read(owner, first.id);
+  await change({ notes: "Anotação", interviewDate: first.interviewDate });
+  assert.ok((await list())[0].readAt);
+  await change({ interviewDate: when(3) });
+  assert.equal((await list())[0].readAt, null);
+  assert.equal((await member("GET", alerts)).length, 1);
+  assert.equal((await member("GET", alerts))[0].interviewDate, null);
+  await change({ status: "Desisti" });
+  assert.deepEqual(await list(), []);
+  await change({ status: "Entrevista marcada", interviewDate: when(-1) });
+  assert.deepEqual(await list(), []);
+  await change({ interviewDate: null });
+  assert.deepEqual(await list(), []);
+  await owner("DELETE", "/applications/" + a.id, {}, 204);
+  assert.deepEqual(await member("GET", alerts), []);
+});
+
 test("candidaturas simultâneas de dois membros atingem a meta coletiva uma vez", async () => {
   const { owner, member, groupId } = await setup("parallel");
   await owner(

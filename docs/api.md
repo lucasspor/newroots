@@ -22,6 +22,10 @@ Use o prefixo `/api`. Envie JSON com `Content-Type: application/json` nas escrit
 
 | Método | Caminho | Uso |
 |---|---|---|
+| GET | /goals | Retorna metas e recordes pessoais e dos grupos atuais |
+| PUT | /goals | Define metric e target. Envie groupId para metas coletivas |
+| GET | /notifications | Avisos do usuário. Informe zone com o fuso IANA do dispositivo |
+| PATCH | /notifications/read | Marca de 1 a 100 ids visíveis como lidos, usando o mesmo parâmetro zone |
 | GET | /health | Verifica conexão e tabela de usuários |
 | POST | /auth/register | name, email, password de 8 a 128 caracteres |
 | POST | /auth/login | email, password |
@@ -112,3 +116,9 @@ O responsável (`owner`) gerencia membros e permissões. Responsável e administ
 Ao sair ou ser removido, o participante conserva suas candidaturas e os históricos pessoais. As vagas desse grupo tornam-se privadas. O último responsável precisa confirmar o encerramento se estiver sozinho ou indicar um sucessor se houver outros membros.
 
 O histórico registra eventos a partir da migração 005 em páginas de 30. Não inclui entrevistas nem anotações. Ao apagar, mover ou parar de compartilhar uma vaga, os eventos dessa vaga saem do histórico do grupo anterior.
+
+## Metas e notificações
+
+A migração 007 usa PostgreSQL 15 ou superior. Em `PUT /goals`, envie `metric` igual a `applications`, `responses`, `interviews` ou `approvals`. O campo `target` aceita um inteiro de 1 a 10000 ou `null` para remover a meta sem apagar a conquista. Apenas administradores e responsáveis podem alterar metas coletivas. A consulta devolve `current` para o total atual, `best` para a maior meta atingida e `earnedAt` para a data da conquista.
+
+A migração 008 cria avisos de compartilhamento para os integrantes com a preferência ativa no momento da ação, exceto o autor. A entrevista usa a data local já cadastrada e o fuso da consulta, com UTC como padrão. Por exemplo, use `GET /notifications?zone=America%2FSao_Paulo` e envie `{"ids":["<uuid>"]}` para `PATCH /notifications/read?zone=America%2FSao_Paulo`. A leitura é individual e persistente.

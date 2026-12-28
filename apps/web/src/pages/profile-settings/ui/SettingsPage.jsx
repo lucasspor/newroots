@@ -121,7 +121,8 @@ export function SettingsPage({ navigate, write, onLogout, groups }) {
               <span>
                 <strong>Notificações de grupo</strong>
                 <small>
-                  Salvar preferência para quando os avisos estiverem disponíveis
+                  Receber no sino as novas vagas compartilhadas por outros
+                  membros. Os lembretes de entrevista ficam sempre ativos.
                 </small>
               </span>
               <input

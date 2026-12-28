@@ -31,7 +31,7 @@ Use a origem real do Vite em APP_URL. Abra [Mailpit](http://127.0.0.1:8025) no m
 
 ## Entregar e-mails reais
 
-1. Crie uma conta em um serviço SMTP, por exemplo [Brevo](https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan). Verifique o remetente e autentique o domínio conforme solicitado pelo serviço.
+1. Crie uma conta em um serviço SMTP, por exemplo [Brevo](https://www.brevo.com/pt/). Em **Configurações → SMTP & API → SMTP**, copie o login e selecione **Gerar uma nova chave SMTP**. [Guia da Brevo](https://help.brevo.com/hc/pt/articles/7959631848850-Criar-e-gerenciar-suas-chaves-SMTP). Verifique o remetente e autentique o domínio conforme solicitado pelo serviço.
 2. Para Brevo, use SMTP_HOST=smtp-relay.brevo.com, SMTP_PORT=587 e os valores de login SMTP e chave SMTP nos campos SMTP_USER e SMTP_PASS. Use o remetente verificado em MAIL_FROM. Desative o rastreamento de cliques para preservar o link de uso único.
 3. Em produção defina NODE_ENV=production e APP_URL com a origem HTTPS pública do frontend. Encaminhe /api ao Express na mesma origem.
 4. Teste com uma caixa de e-mail sob seu controle. O link expira em 30 minutos. Pedidos repetidos em menos de um minuto não geram outro envio. A resposta genérica não garante entrega. Confira os registros do provedor.
@@ -39,7 +39,7 @@ Use a origem real do Vite em APP_URL. Abra [Mailpit](http://127.0.0.1:8025) no m
 ## Google
 
 1. No [Google Cloud](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) configure a identidade do aplicativo, público e usuários de teste, se aplicável.
-2. Crie uma credencial OAuth do tipo **Aplicativo da Web**. Em origens JavaScript autorizadas, cadastre a origem exata do frontend, incluindo a porta local. Exemplo local: `http://localhost:5173`. Em produção use HTTPS.
+2. Abra [Google Auth Platform → Clientes](https://console.cloud.google.com/auth/clients) e crie uma credencial OAuth do tipo **Aplicativo da Web**. Em origens JavaScript autorizadas, cadastre a origem exata do frontend, incluindo a porta local. Para testes locais, inclua `http://localhost` e a origem com a porta usada, como `http://localhost:3000` ou `http://localhost:5173`. Em produção use HTTPS.
 3. Copie o ID para GOOGLE_CLIENT_ID no .env e reinicie a API. Esse fluxo usa o botão do Google Identity Services e valida o ID token no servidor. Não precisa de segredo OAuth. Sem o ID, o botão fica oculto.
 4. Teste em uma conta descartável. O primeiro login cria a conta e o próximo reutiliza o identificador Google. E-mails já usados por outra conta não são vinculados automaticamente. Na exclusão é preciso confirmar novamente a mesma conta Google.
 
