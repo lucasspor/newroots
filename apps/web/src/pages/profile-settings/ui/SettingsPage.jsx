@@ -1,3 +1,4 @@
+import { Account } from "../../../features/account/index.jsx";
 import { useUser } from "../../../entities/session/index.js";
 import { api, useAction } from "../../../shared/api/index.js";
 import React, { useState } from "react";
@@ -27,7 +28,7 @@ async function avatar(file) {
   bitmap.close();
   return canvas.toDataURL("image/jpeg", 0.8);
 }
-export function SettingsPage({ navigate, write, onLogout }) {
+export function SettingsPage({ navigate, write, onLogout, groups }) {
   const user = useUser();
   const [profilePhoto, setPhoto] = useState(user.photo);
   const { message, setMessage, pending, run } = useAction();
@@ -163,6 +164,7 @@ export function SettingsPage({ navigate, write, onLogout }) {
           >
             Sair da conta <span>→</span>
           </button>
+          <Account user={user} groups={groups} onLogout={onLogout} />
         </aside>
       </div>
     </WorkspaceFrame>

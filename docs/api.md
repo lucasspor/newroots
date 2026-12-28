@@ -1,5 +1,7 @@
 # API do Newroots
 
+Consulte também [Configuração de e-mail, Google e exclusão](conta.md).
+
 ## Ambiente local
 
 Use Node.js 24 e Docker Compose v2. Na raiz do repositório, rode `npm ci`. Se ainda não existir um arquivo `.env`, copie `.env.example` para `.env` e substitua as duas ocorrências da senha pela mesma sequência aleatória, gerada por exemplo com `openssl rand -hex 24`. Mantenha esse arquivo fora do Git.
@@ -25,6 +27,12 @@ Use o prefixo `/api`. Envie JSON com `Content-Type: application/json` nas escrit
 | POST | /auth/login | email, password |
 | GET | /auth/me | Usuário atual |
 | PATCH | /auth/me | Envie name, city, destination, notifications (booleano) e photo (vazio ou JPEG em data URL de até 55.000 caracteres) |
+| PATCH | /auth/password | currentPassword e password. Encerra todas as sessões |
+| POST | /auth/forgot-password | email. Solicita um link de uso único |
+| POST | /auth/reset-password | token e password. Encerra todas as sessões |
+| GET | /auth/google/config | ID público do cliente e nonce quando habilitado |
+| POST | /auth/google | credential do Google Identity Services |
+| DELETE | /auth/me | confirmation igual a EXCLUIR, password ou credential e transfers com IDs de grupo e sucessor |
 | POST | /auth/logout | Revoga a sessão |
 | GET | /groups | Grupos do usuário, membros e totais de candidaturas e respostas por pessoa |
 | POST | /groups | name, city. O criador recebe inviteCode |

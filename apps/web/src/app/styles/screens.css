@@ -836,3 +836,26 @@ button:disabled {
   grid-column: 1/-1;
   align-self: center;
 }
+.account-settings {
+  margin-top: 18px;
+  border-top: 1px solid #879c8938;
+  padding-top: 16px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.account-settings summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+.account-settings small {
+  line-height: 1.6;
+}
+.google-login > div:not(:empty) {
+  margin: 16px 0;
+  display: flex;
+  justify-content: center;
+}
+.google-login > div[hidden] {
+  display: none;
+}

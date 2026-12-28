@@ -1,0 +1,42 @@
+# Acesso e conta do Newroots
+
+Execute `npm ci` e `npm run db:migrate` na raiz com o PostgreSQL configurado. Reinicie `npm run api` após editar o arquivo local `.env`. O frontend usa `npm run dev`. Copie apenas os campos necessários do [exemplo](../.env.example). Não publique chaves nem use o prefixo VITE_ para dados privados.
+
+## Senha e exclusão
+
+Em **Perfil e configurações**, a troca exige a senha atual. A troca e a recuperação encerram as sessões da conta e invalidam links de recuperação. Contas criadas pelo Google gerenciam a senha no Google.
+
+Para excluir, digite EXCLUIR e confirme sua senha ou sua identidade Google. Se você for responsável por um grupo com outras pessoas, escolha um sucessor entre os membros de cada grupo. O código de convite muda na transferência. Grupos sem outros participantes são removidos. A exclusão apaga perfil, sessões, vínculos e candidaturas da conta no banco ativo. As candidaturas dos demais participantes permanecem.
+
+## Testar e-mail sem enviar mensagens reais
+
+Use `docker compose --profile mail up -d mailpit` e configure no .env local:
+
+```dotenv
+APP_URL=http://localhost:5173
+SMTP_HOST=127.0.0.1
+SMTP_PORT=1025
+SMTP_USER=
+SMTP_PASS=
+MAIL_FROM=newroots@example.org
+```
+
+Use a origem real do Vite em APP_URL. Abra [Mailpit](http://127.0.0.1:8025) no mesmo computador para ler a mensagem solicitada em **Esqueceu a senha?**. Use apenas contas fictícias. Não exponha essa caixa de testes à internet. Pare com `docker compose --profile mail stop mailpit`.
+
+## Entregar e-mails reais
+
+1. Crie uma conta em um serviço SMTP, por exemplo [Brevo](https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan). Verifique o remetente e autentique o domínio conforme solicitado pelo serviço.
+2. Para Brevo, use SMTP_HOST=smtp-relay.brevo.com, SMTP_PORT=587 e os valores de login SMTP e chave SMTP nos campos SMTP_USER e SMTP_PASS. Use o remetente verificado em MAIL_FROM. Desative o rastreamento de cliques para preservar o link de uso único.
+3. Em produção defina NODE_ENV=production e APP_URL com a origem HTTPS pública do frontend. Encaminhe /api ao Express na mesma origem.
+4. Teste com uma caixa de e-mail sob seu controle. O link expira em 30 minutos. Pedidos repetidos em menos de um minuto não geram outro envio. A resposta genérica não garante entrega. Confira os registros do provedor.
+
+## Google
+
+1. No [Google Cloud](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) configure a identidade do aplicativo, público e usuários de teste, se aplicável.
+2. Crie uma credencial OAuth do tipo **Aplicativo da Web**. Em origens JavaScript autorizadas, cadastre a origem exata do frontend, incluindo a porta local. Exemplo local: `http://localhost:5173`. Em produção use HTTPS.
+3. Copie o ID para GOOGLE_CLIENT_ID no .env e reinicie a API. Esse fluxo usa o botão do Google Identity Services e valida o ID token no servidor. Não precisa de segredo OAuth. Sem o ID, o botão fica oculto.
+4. Teste em uma conta descartável. O primeiro login cria a conta e o próximo reutiliza o identificador Google. E-mails já usados por outra conta não são vinculados automaticamente. Na exclusão é preciso confirmar novamente a mesma conta Google.
+
+## Validação
+
+Rode `npm test` e `npm run build`. A suíte da API usa um esquema isolado no PostgreSQL e simula o transporte de e-mail e a verificação externa do Google. Valide a entrega e o login reais após configurar os fornecedores.

@@ -56,6 +56,7 @@ function Router() {
   const [path, setPath] = useState(location.pathname + location.search);
   const page = getCurrentPage();
   const user = session.data;
+  const reset = page === "recovery" && location.hash.startsWith("#token=");
   const isPublic = ["login", "signup", "recovery"].includes(page);
   function navigate(target, replace = false) {
     if (location.pathname + location.search !== target)
@@ -81,11 +82,12 @@ function Router() {
   }, []);
   useEffect(() => {
     if (user === undefined) return;
-    if (user && isPublic) navigate("/inicio", true);
+    if (user && isPublic && !reset) navigate("/inicio", true);
     if (!user && !isPublic) navigate("/", true);
     if (!user) client.removeQueries({ queryKey: ["workspace"] });
     document.title = page === "signup" ? "Criar conta | Newroots" : "Newroots";
   }, [path, user]);
+  if (reset) return <RecoveryPage navigate={navigate} />;
   if (session.isError) return <Feedback retry={session.refetch} />;
   if (session.isPending || Boolean(user) === isPublic) return <Feedback />;
   if (!user) {

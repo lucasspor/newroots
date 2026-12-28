@@ -27,20 +27,25 @@ after(async () => {
   }
 });
 function client() {
-  let cookie = "";
+  const cookies = new Map();
   return async (method, path, body, expected = 200) => {
     const response = await fetch(
       "http://127.0.0.1:" + server.address().port + "/api" + path,
       {
         method,
-        headers: { cookie, "Content-Type": "application/json" },
+        headers: {
+          cookie: [...cookies.values()].join("; "),
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify(body),
       },
     );
     const result = await response.text();
     assert.equal(response.status, expected, method + " " + path + " " + result);
-    if (response.headers.has("set-cookie"))
-      cookie = response.headers.get("set-cookie").split(";")[0];
+    for (const item of response.headers.getSetCookie()) {
+      const pair = item.split(";")[0];
+      cookies.set(pair.split("=")[0], pair);
+    }
     return result && JSON.parse(result);
   };
 }
@@ -130,4 +135,218 @@ test("convite, visibilidade, filtros, entrevista e respostas", async () => {
   assert.equal(summary.people[0].applications, 1);
   await owner("DELETE", path, {}, 204);
   assert.equal((await owner("GET", "/applications")).length, 1);
+});
+test("troca exige senha atual, preserva perfil e encerra as sessões", async () => {
+  const a = client(),
+    b = client();
+  const user = await register(a, "change");
+  const currentPassword = "test-only-123",
+    password = "new-password";
+  const login = { email: user.email, password: currentPassword };
+  await b("POST", "/auth/login", login);
+  await a(
+    "PATCH",
+    "/auth/password",
+    { currentPassword: "incorrect", password },
+    403,
+  );
+  await a(
+    "PATCH",
+    "/auth/password",
+    { currentPassword, password: "short" },
+    400,
+  );
+  await a("PATCH", "/auth/password", { currentPassword, password }, 204);
+  await b("GET", "/groups", undefined, 401);
+  await a("GET", "/auth/me", undefined, 401);
+  await a("POST", "/auth/login", login, 401);
+  assert.deepEqual(
+    await a("POST", "/auth/login", { email: user.email, password }),
+    user,
+  );
+});
+
+test("recuperação por SMTP, expiração, uso único e sessões", async (t) => {
+  const mail = (await import("nodemailer")).default;
+  const sent = [];
+  t.mock.method(mail, "createTransport", () => ({
+    sendMail: async (message) => sent.push(message),
+  }));
+  const env = {
+    SMTP_HOST: "127.0.0.1",
+    MAIL_FROM: "teste@example.org",
+    APP_URL: "http://localhost:5173",
+  };
+  for (const [key, value] of Object.entries(env)) {
+    const old = process.env[key];
+    t.after(() => {
+      if (old === undefined) delete process.env[key];
+      else process.env[key] = old;
+    });
+    process.env[key] = value;
+  }
+  const a = client(),
+    b = client();
+  const { email, id } = await register(a, "reset");
+  const request = () => b("POST", "/auth/forgot-password", { email }, 204);
+  await b(
+    "POST",
+    "/auth/forgot-password",
+    { email: "unknown@example.org" },
+    204,
+  );
+  assert.equal(sent.length, 0);
+  await request();
+  await request();
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to, email);
+  const tokenFrom = (m) => m.text.match(/#token=([a-f0-9]{64})/)[1];
+  const reset = (token, status) =>
+    b(
+      "POST",
+      "/auth/reset-password",
+      { token, password: "new-password" },
+      status,
+    );
+  await db.query(
+    "UPDATE password_resets SET expires_at=now()-interval '1 minute' WHERE user_id=$1",
+    [id],
+  );
+  await reset(tokenFrom(sent[0]), 400);
+  await request();
+  await reset(tokenFrom(sent[1]), 204);
+  await reset(tokenFrom(sent[1]), 400);
+  await a("GET", "/auth/me", undefined, 401);
+  await a("POST", "/auth/login", { email, password: "test-only-123" }, 401);
+  assert.equal(
+    (await a("POST", "/auth/login", { email, password: "new-password" })).id,
+    id,
+  );
+});
+
+test("Google simulado: valida identidade e separa contas por sub", async (t) => {
+  const { OAuth2Client } = await import("google-auth-library");
+  const old = process.env.GOOGLE_CLIENT_ID;
+  t.after(() => {
+    if (old) process.env.GOOGLE_CLIENT_ID = old;
+    else delete process.env.GOOGLE_CLIENT_ID;
+  });
+  delete process.env.GOOGLE_CLIENT_ID;
+  const call = client(),
+    existing = client();
+  assert.equal((await call("GET", "/auth/google/config")).clientId, null);
+  const local = await register(existing, "local");
+  process.env.GOOGLE_CLIENT_ID = "test.apps.googleusercontent.com";
+  const identity = {
+    sub: "unique-google-user",
+    name: "Jane",
+    email: "jane@example.com",
+    email_verified: true,
+  };
+  t.mock.method(
+    OAuth2Client.prototype,
+    "verifyIdToken",
+    async ({ audience }) => {
+      assert.equal(audience, process.env.GOOGLE_CLIENT_ID);
+      return { getPayload: () => identity };
+    },
+  );
+  const signin = async (status, changes = {}) => {
+    const { nonce } = await call("GET", "/auth/google/config");
+    Object.assign(identity, { nonce }, changes);
+    return call("POST", "/auth/google", { credential: "fixture" }, status);
+  };
+  await signin(403, { nonce: "wrong" });
+  await signin(403, { email_verified: false });
+  const user = await signin(200, { email_verified: true });
+  assert.equal(user.hasPassword, false);
+  assert.deepEqual(await call("GET", "/auth/me"), user);
+  await call("POST", "/auth/logout", {}, 204);
+  assert.equal((await signin(200)).id, user.id);
+  await call(
+    "POST",
+    "/auth/login",
+    { email: user.email, password: "test-only-123" },
+    401,
+  );
+  await signin(409, { sub: "other-sub", email: local.email });
+  assert.equal((await existing("GET", "/auth/me")).id, local.id);
+  const remove = async (status) => {
+    identity.nonce = (await call("GET", "/auth/google/config")).nonce;
+    await call(
+      "DELETE",
+      "/auth/me",
+      { credential: "fixture", confirmation: "EXCLUIR" },
+      status,
+    );
+  };
+  await remove(403);
+  identity.sub = "unique-google-user";
+  await remove(204);
+  await call("GET", "/auth/me", undefined, 401);
+});
+
+test("exclusão remove só dados pessoais e preserva os demais participantes", async () => {
+  const owner = client(),
+    friend = client(),
+    other = client();
+  const user = await register(owner, "owner");
+  const successor = await register(friend, "successor");
+  const outsider = await register(other, "outsider");
+  const group = await owner(
+    "POST",
+    "/groups",
+    { name: "Juntos", city: "Natal" },
+    201,
+  );
+  const solo = await owner(
+    "POST",
+    "/groups",
+    { name: "Solo", city: "Natal" },
+    201,
+  );
+  await friend("POST", "/groups/join", { inviteCode: group.inviteCode });
+  const job = {
+    role: "Dev",
+    company: "Newroots",
+    city: "Natal",
+    groupId: group.id,
+  };
+  await owner("POST", "/applications", job, 201);
+  const kept = await friend("POST", "/applications", job, 201);
+  const body = { confirmation: "EXCLUIR", password: "test-only-123" };
+  await owner("DELETE", "/auth/me", { ...body, confirmation: "" }, 400);
+  await owner("DELETE", "/auth/me", { ...body, password: "incorrect" }, 403);
+  await owner("DELETE", "/auth/me", body, 409);
+  await owner(
+    "DELETE",
+    "/auth/me",
+    { ...body, transfers: { [group.id]: outsider.id } },
+    409,
+  );
+  assert.equal((await owner("GET", "/groups")).length, 2);
+  await owner(
+    "DELETE",
+    "/auth/me",
+    { ...body, transfers: { [group.id]: successor.id } },
+    204,
+  );
+  await owner("GET", "/auth/me", undefined, 401);
+  await owner(
+    "POST",
+    "/auth/login",
+    { email: user.email, password: body.password },
+    401,
+  );
+  assert.equal(
+    (await db.query("SELECT FROM groups WHERE id=$1", [solo.id])).rowCount,
+    0,
+  );
+  const [updated] = await friend("GET", "/groups");
+  assert.equal(updated.members, 1);
+  assert.ok(updated.inviteCode && updated.inviteCode !== group.inviteCode);
+  assert.deepEqual(
+    (await friend("GET", "/applications?groupId=" + group.id)).map((a) => a.id),
+    [kept.id],
+  );
 });

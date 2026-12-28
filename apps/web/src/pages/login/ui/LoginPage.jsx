@@ -1,3 +1,4 @@
+import { GoogleLogin } from "../../../features/account/GoogleLogin.jsx";
 import { api, useAction } from "../../../shared/api/index.js";
 import React, { useState } from "react";
 import {
@@ -47,6 +48,7 @@ export function LoginPage({ navigate, onAuth }) {
             <h2 id="login-title">Entre na sua conta</h2>
             <p>Acesse sua rede e continue de onde parou.</p>
           </div>
+          <GoogleLogin onAuth={onAuth} />
           <form onSubmit={submit} noValidate>
             <label htmlFor="email">E-mail</label>
             <div className="input-wrap">
