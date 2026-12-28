@@ -1,0 +1,75 @@
+# API do Newroots
+
+## Ambiente local
+
+Use Node.js 24 e Docker Compose v2. Na raiz do repositório, rode `npm ci`. Se ainda não existir um arquivo `.env`, copie `.env.example` para `.env` e substitua as duas ocorrências da senha pela mesma sequência aleatória, gerada por exemplo com `openssl rand -hex 24`. Mantenha esse arquivo fora do Git.
+
+```sh
+docker compose up -d --wait
+npm run db:migrate
+npm run api
+```
+
+O PostgreSQL 16 usa a porta local 5433 e o volume pgdata. O comando `docker compose down` preserva o volume. Para usar um PostgreSQL já existente, aponte DATABASE_URL para um banco dedicado e pule o Docker. As migrações SQL numeradas são aplicadas uma única vez em ordem alfabética.
+
+Em outro terminal, rode `npm run dev`. O Vite encaminha /api para http://127.0.0.1:3001. Se mudar PORT, ajuste também vite.config.js. As páginas React ainda não chamam a API e os dados do navegador não são importados. Para validar as rotas, use `npm run test:api` no banco de desenvolvimento. Os testes criam e removem um esquema exclusivo.
+
+## Rotas
+
+Use o prefixo `/api`. Envie JSON com `Content-Type: application/json` nas escritas, inclusive `{}` ao sair ou excluir. Cadastro e login enviam um cookie HttpOnly de sessão, válido até o navegador encerrar a sessão ou por no máximo sete dias. Para produção, use HTTPS, NODE_ENV=production e encaminhe /api na mesma origem antes das rotas da SPA.
+
+| Método | Caminho | Uso |
+|---|---|---|
+| GET | /health | Verifica conexão e tabela de usuários |
+| POST | /auth/register | name, email, password de 8 a 128 caracteres |
+| POST | /auth/login | email, password |
+| GET | /auth/me | Usuário atual |
+| POST | /auth/logout | Revoga a sessão |
+| GET | /groups | Grupos do usuário, membros e totais de candidaturas e respostas por pessoa |
+| POST | /groups | name, city. O criador recebe inviteCode |
+| POST | /groups/join | inviteCode recebido do criador |
+| GET | /applications | Candidaturas próprias. Com groupId, lista as compartilhadas naquele grupo |
+| POST | /applications | Exige role, company, city. Começa como Candidatura enviada |
+| GET | /applications/:id | Detalhes para o autor e membros do grupo selecionado |
+| PATCH | /applications/:id | Atualiza campos enviados pelo autor |
+| DELETE | /applications/:id | Exclusão pelo autor |
+
+Na criação, também são aceitos url HTTP ou HTTPS, neighborhood, region, notes, interviewDate e groupId. Cada candidatura pode ser compartilhada com um grupo por vez. O grupo vê todos os campos, inclusive observações e entrevista. Envie groupId nulo para tornar a candidatura privada. A entrevista usa o horário local informado, sem conversão de fuso. Envie null para removê-la.
+
+O PATCH também aceita responseState (sim ou nao), responseNote e status (Candidatura enviada, Em análise, Entrevista marcada, Aprovado, Reprovado ou Desisti). A resposta é independente da etapa.
+
+## Exemplo no console do navegador com o Vite aberto
+
+Use uma conta de teste nova. O navegador envia o cookie automaticamente.
+
+```js
+async function api(path, method = "GET", body) {
+  const response = await fetch("/api" + path, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  })
+  if (response.status === 204) return
+  const data = await response.json()
+  if (!response.ok) throw Error(data.error)
+  return data
+}
+
+await api("/auth/register", "POST", {
+  name: "Ana", email: "ana@example.org", password: crypto.randomUUID()
+})
+const vaga = await api("/applications", "POST", {
+  role: "Desenvolvedora", company: "Exemplo", city: "São Paulo",
+  region: "Sul", neighborhood: "Moema"
+})
+await api("/applications/" + vaga.id, "PATCH", {
+  status: "Entrevista marcada", interviewDate: "2027-05-13T14:00",
+  responseState: "sim", responseNote: "Conversa com RH"
+})
+const filtros = new URLSearchParams({
+  city: "São Paulo", region: "Sul", neighborhood: "Moema"
+})
+console.log(await api("/applications?" + filtros))
+```
+
+Os filtros são cumulativos e usam igualdade exata. A API armazena a localização textual. A conversão para coordenadas do mapa ainda precisa ser implementada.

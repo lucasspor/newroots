@@ -1,6 +1,10 @@
 # Newroots
 
 Protótipo web em React e Vite para acompanhar carreira, candidaturas, grupos e planos de mudança.
+## Backend
+
+A API em Node.js e PostgreSQL está em `server/`. Consulte o [guia de configuração e rotas](docs/api.md). As telas ainda utilizam os dados de demonstração.
+
 
 ## Executar no computador
 
