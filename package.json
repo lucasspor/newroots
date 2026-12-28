@@ -3,25 +3,20 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
-    "build": "vite build",
-    "preview": "vite preview --host 0.0.0.0",
-    "api": "node --env-file=.env server/index.js",
-    "db:migrate": "node --env-file=.env server/migrate.js",
-    "test:api": "node --env-file=.env --test server/api.test.js"
-  },
-  "dependencies": {
-    "cookie-parser": "^1.4.7",
-    "express": "^5.3.0",
-    "express-rate-limit": "^8.7.6",
-    "pg": "^8.23.1",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "zod": "^4.6.7"
+    "dev": "npm run dev -w @newroots/web",
+    "build": "npm run build -w @newroots/web",
+    "preview": "npm run preview -w @newroots/web",
+    "api": "npm start -w @newroots/api",
+    "db:migrate": "npm run db:migrate -w @newroots/api",
+    "test:api": "npm test -w @newroots/api",
+    "test": "npm run test:api"
   },
   "devDependencies": {
-    "prettier": "^3.10.3",
-    "vite": "^6.3.5"
+    "prettier": "^3.10.3"
   }
 }

@@ -1,10 +1,10 @@
 import express from "express";
 import cookieParser from "cookie-parser";
 import { ZodError } from "zod";
-import { db } from "./db.js";
-import { auth, requireUser } from "./auth.js";
-import { groups } from "./groups.js";
-import { applications } from "./applications.js";
+import { db } from "./db/db.js";
+import { auth, requireUser } from "./routes/auth.js";
+import { groups } from "./routes/groups.js";
+import { applications } from "./routes/applications.js";
 
 export const app = express();
 app.disable("x-powered-by");

@@ -1,11 +1,4 @@
-export const statusOptions = [
-  "Candidatura enviada",
-  "Em análise",
-  "Entrevista marcada",
-  "Aprovado",
-  "Reprovado",
-  "Desisti",
-];
+export { statusOptions } from "@newroots/contracts";
 
 export function statusTone(status) {
   if (status === "Entrevista marcada" || status === "Aprovado")

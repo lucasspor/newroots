@@ -7,9 +7,9 @@ const schema = "test_" + randomUUID().replaceAll("-", "");
 const url = new URL(process.env.DATABASE_URL);
 url.searchParams.set("options", "-c search_path=" + schema);
 process.env.DATABASE_URL = url.href;
-const { db } = await import("./db.js");
-const { migrate } = await import("./migrate.js");
-const { app } = await import("./app.js");
+const { db } = await import("../src/db/db.js");
+const { migrate } = await import("../src/db/migrate.js");
+const { app } = await import("../src/app.js");
 let server;
 before(async () => {
   await db.query("CREATE SCHEMA " + schema);

@@ -10,9 +10,9 @@ npm run db:migrate
 npm run api
 ```
 
-O PostgreSQL 16 usa a porta local 5433 e o volume pgdata. O comando `docker compose down` preserva o volume. Para usar um PostgreSQL já existente, aponte DATABASE_URL para um banco dedicado e pule o Docker. As migrações SQL numeradas são aplicadas uma única vez em ordem alfabética.
+O PostgreSQL 16 usa a porta local 5433 e o volume pgdata. O comando `docker compose down` preserva o volume. Para usar um PostgreSQL já existente, aponte DATABASE_URL para um banco dedicado e pule o Docker. As migrações SQL numeradas em `apps/api/src/db/migrations` são aplicadas uma única vez em ordem alfabética.
 
-Em outro terminal, rode `npm run dev`. O Vite encaminha /api para http://127.0.0.1:3001. Se mudar PORT, ajuste também vite.config.js. As páginas React ainda não chamam a API e os dados do navegador não são importados. Para validar as rotas, use `npm run test:api` no banco de desenvolvimento. Os testes criam e removem um esquema exclusivo.
+Em outro terminal, rode `npm run dev`. O Vite encaminha /api para http://127.0.0.1:3001. Se mudar PORT, ajuste também `apps/web/vite.config.js`. As páginas React ainda não chamam a API e os dados do navegador não são importados. Para validar as rotas, use `npm run test:api` no banco de desenvolvimento. Os testes criam e removem um esquema exclusivo.
 
 ## Rotas
 

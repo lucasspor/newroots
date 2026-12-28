@@ -3,7 +3,7 @@ import { rateLimit } from "express-rate-limit";
 import { randomBytes, createHash, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { z } from "zod";
-import { db, transaction } from "./db.js";
+import { db, transaction } from "../db/db.js";
 
 const derive = promisify(scrypt);
 const credentials = z.strictObject({

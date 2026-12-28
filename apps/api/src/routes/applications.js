@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
-import { db } from "./db.js";
-import { statusOptions } from "../src/entities/application/model/application.js";
+import { db } from "../db/db.js";
+import { statusOptions } from "@newroots/contracts";
 
 export const applications = Router();
 const label = z.string().trim().min(1).max(160);

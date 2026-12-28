@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { db, transaction } from "./db.js";
+import { db, transaction } from "../db/db.js";
 export const groups = Router();
 const label = z.string().trim().min(1).max(120);
 groups.post("/", async (req, res) => {
