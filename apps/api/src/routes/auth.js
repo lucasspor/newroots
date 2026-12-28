@@ -50,7 +50,7 @@ auth.post("/register", throttle, async (req, res) => {
     const {
       rows: [user],
     } = await client.query(
-      "INSERT INTO users(name,email,password_hash) VALUES($1,$2,$3) RETURNING id,name,email",
+      "INSERT INTO users(name,email,password_hash) VALUES($1,$2,$3) RETURNING id,name,email,city,destination,photo,notifications",
       [name, email, salt + ":" + hash],
     );
     return { user, token: await issueSession(client, user.id) };
@@ -68,7 +68,15 @@ auth.post("/login", throttle, async (req, res) => {
     return res.status(401).json({ error: "E-mail ou senha incorretos." });
   res
     .cookie("session", await issueSession(db, account.id), cookie)
-    .json({ id: account.id, name: account.name, email });
+    .json({
+      id: account.id,
+      name: account.name,
+      email,
+      city: account.city,
+      destination: account.destination,
+      photo: account.photo,
+      notifications: account.notifications,
+    });
 });
 auth.post("/logout", async (req, res) => {
   await db.query("DELETE FROM sessions WHERE token_hash=$1", [
@@ -80,7 +88,7 @@ export async function requireUser(req, res, next) {
   const {
     rows: [user],
   } = await db.query(
-    "SELECT id,name,email FROM users JOIN sessions ON user_id=id WHERE token_hash=$1 AND expires_at>now()",
+    "SELECT id,name,email,city,destination,photo,notifications FROM users JOIN sessions ON user_id=id WHERE token_hash=$1 AND expires_at>now()",
     [digest(req.cookies.session ?? "")],
   );
   if (!user) return res.status(401).json({ error: "Entre para continuar." });
@@ -88,3 +96,26 @@ export async function requireUser(req, res, next) {
   next();
 }
 auth.get("/me", requireUser, (req, res) => res.json(req.user));
+
+auth.patch("/me", requireUser, async (req, res) => {
+  const { name, city, destination, photo, notifications } = z
+    .strictObject({
+      name: z.string().trim().min(2).max(100),
+      city: z.string().trim().max(120),
+      destination: z.string().trim().max(120),
+      photo: z
+        .string()
+        .max(55000)
+        .regex(/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/)
+        .or(z.literal("")),
+      notifications: z.boolean(),
+    })
+    .parse(req.body);
+  const {
+    rows: [user],
+  } = await db.query(
+    "UPDATE users SET name=$1,city=$2,destination=$3,photo=$4,notifications=$5 WHERE id=$6 RETURNING id,name,email,city,destination,photo,notifications",
+    [name, city, destination, photo, notifications, req.user.id],
+  );
+  res.json(user);
+});

@@ -43,9 +43,12 @@ const column = (key) => '"' + key + '"';
 const fields = `a.*,u.name AS "ownerName"`;
 const visible = `(a."ownerId"=$1 OR EXISTS (SELECT FROM members WHERE user_id=$1 AND group_id=a."groupId"))`;
 applications.get("/", async (req, res) => {
-  const filters = location.partial().parse(req.query);
+  const { scope, ...filters } = location
+    .partial()
+    .extend({ scope: z.literal("visible").optional() })
+    .parse(req.query);
   const params = [req.user.id];
-  const conditions = [filters.groupId ? visible : 'a."ownerId"=$1'];
+  const conditions = [scope || filters.groupId ? visible : 'a."ownerId"=$1'];
   for (const [key, value] of Object.entries(filters)) {
     params.push(value);
     conditions.push("a." + column(key) + "=$" + params.length);

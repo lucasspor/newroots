@@ -1,9 +1,9 @@
 import React from "react";
 import { getGroupApplicationStats } from "../../../entities/application/index.js";
 
-export function ResponseChart({ group, applications, navigate }) {
+export function ResponseChart({ group, navigate }) {
   const people = group?.people || [];
-  const stats = getGroupApplicationStats(people, applications);
+  const stats = getGroupApplicationStats(people);
   const responseTotal = stats.reduce(
     (total, person) => total + person.responseCount,
     0,
@@ -28,9 +28,13 @@ export function ResponseChart({ group, applications, navigate }) {
       {group ? (
         <div className="response-chart">
           {stats.map(({ person, responseCount }) => (
-            <div className="response-chart-row" key={`response-${person.name}`}>
+            <div className="response-chart-row" key={`response-${person.id}`}>
               <span className={`group-avatar ${person.tone || "g-a"}`}>
-                {person.initials || person.name.slice(0, 1)}
+                {person.photo ? (
+                  <img alt="" src={person.photo} />
+                ) : (
+                  person.name[0]
+                )}
               </span>
               <span className="response-person-name">{person.name}</span>
               <div className="response-chart-track">

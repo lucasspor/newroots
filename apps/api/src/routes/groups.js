@@ -43,7 +43,7 @@ groups.get("/", async (req, res) => {
     `
  SELECT g.id,g.name,g.city,CASE WHEN g.owner_id=$1 THEN g.invite_code END AS "inviteCode",
  count(*)::int AS members,
- json_agg(json_build_object('id',u.id,'name',u.name,'applications',stats.total,'responses',stats.responses)
+ json_agg(json_build_object('id',u.id,'name',u.name,'photo',u.photo,'applications',stats.total,'responses',stats.responses)
  ORDER BY stats.responses DESC,u.name) AS people
  FROM groups g JOIN members m ON m.group_id=g.id JOIN users u ON m.user_id=u.id
  CROSS JOIN LATERAL (

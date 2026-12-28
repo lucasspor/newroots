@@ -1,3 +1,4 @@
+import { useUser } from "../../../entities/session/index.js";
 import React, { useState } from "react";
 import { DestinationMap } from "../../../widgets/destination-map/index.js";
 import { GroupCarousel } from "../../../widgets/group-carousel/index.js";
@@ -10,6 +11,7 @@ export function DashboardPage({
   groups,
   profilePhoto,
 }) {
+  const user = useUser();
   const [groupIndex, setGroupIndex] = useState(0);
   const activeGroup = groups.length ? groups[groupIndex % groups.length] : null;
   const showPreviousGroup = () => {
@@ -24,7 +26,7 @@ export function DashboardPage({
   return (
     <WorkspaceFrame
       active="dashboard"
-      title="Olá, Marina ✳"
+      title={`Olá, ${user.name.split(" ")[0]} ✳`}
       eyebrow="SEU DESTINO, EM MOVIMENTO"
       description="Acompanhe as oportunidades e as respostas do seu grupo."
       navigate={navigate}
@@ -40,7 +42,12 @@ export function DashboardPage({
     >
       <div className="home-feature-grid">
         <DestinationMap
-          applications={applications}
+          key={(activeGroup?.id || "") + user.destination}
+          userId={user.id}
+          destination={activeGroup?.city || user.destination}
+          applications={applications.filter(
+            (a) => a.ownerId === user.id || a.groupId === activeGroup?.id,
+          )}
           navigate={navigate}
           profilePhoto={profilePhoto}
         />
@@ -49,16 +56,11 @@ export function DashboardPage({
             group={activeGroup}
             groupIndex={groupIndex}
             groupCount={groups.length}
-            applications={applications}
             navigate={navigate}
             onPrevious={showPreviousGroup}
             onNext={showNextGroup}
           />
-          <ResponseChart
-            group={activeGroup}
-            applications={applications}
-            navigate={navigate}
-          />
+          <ResponseChart group={activeGroup} navigate={navigate} />
         </div>
       </div>
     </WorkspaceFrame>

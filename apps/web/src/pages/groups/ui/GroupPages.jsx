@@ -1,23 +1,24 @@
 import React, { useState } from "react";
 import { WorkspaceFrame } from "../../../widgets/workspace-layout/index.js";
-import { createGroupDraft } from "../../../features/create-group/index.js";
-
-export function GroupsPage({ groups, navigate, onCreate }) {
+import { useAction } from "../../../shared/api/index.js";
+import { useUser } from "../../../entities/session/index.js";
+export function GroupsPage({ groups, navigate, write }) {
+  const { message, pending, run } = useAction();
   const [name, setName] = useState("");
   const [city, setCity] = useState("");
-  const [message, setMessage] = useState("");
-  const create = (event) => {
+  const [code, setCode] = useState("");
+  function create(event) {
     event.preventDefault();
-    const group = createGroupDraft(name, city);
-    if (!group) {
-      setMessage("Dê um nome para o grupo.");
-      return;
-    }
-    onCreate(group);
-    setName("");
-    setCity("");
-    setMessage("Grupo criado nesta sessão.");
-  };
+    const join = event.currentTarget.id === "join";
+    run(async () => {
+      const group = await write(
+        join ? "/groups/join" : "/groups",
+        "POST",
+        join ? { inviteCode: code.trim() } : { name, city },
+      );
+      navigate("/grupos/" + group.id);
+    });
+  }
   return (
     <WorkspaceFrame
       active="groups"
@@ -53,7 +54,9 @@ export function GroupsPage({ groups, navigate, onCreate }) {
                     {group.members === 1 ? "" : "s"}
                   </span>
                 </div>
-                <span className="group-updates">{group.updates} novidades</span>
+                <span className="group-updates">
+                  {group.people.reduce((n, p) => n + p.applications, 0)} vagas
+                </span>
                 <span className="row-chevron">›</span>
               </button>
             ))}
@@ -76,6 +79,7 @@ export function GroupsPage({ groups, navigate, onCreate }) {
             <label>
               Nome do grupo
               <input
+                required
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder="Ex.: Planos para Curitiba"
@@ -84,6 +88,7 @@ export function GroupsPage({ groups, navigate, onCreate }) {
             <label>
               Cidade de destino
               <input
+                required
                 value={city}
                 onChange={(event) => setCity(event.target.value)}
                 placeholder="Ex.: Curitiba"
@@ -92,8 +97,28 @@ export function GroupsPage({ groups, navigate, onCreate }) {
             <div className="inline-message" role="status">
               {message}
             </div>
-            <button className="add-application" type="submit">
+            <button
+              className="add-application"
+              disabled={pending}
+              type="submit"
+            >
               Criar grupo <span>→</span>
+            </button>
+          </form>
+          <div className="settings-divider" />
+          <h2>Entrar com convite</h2>
+          <form className="product-form" id="join" onSubmit={create}>
+            <label>
+              Código do convite
+              <input
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                placeholder="Cole o código recebido"
+              />
+            </label>
+            <button disabled={pending} className="secondary-action">
+              Entrar no grupo
             </button>
           </form>
         </section>
@@ -102,7 +127,9 @@ export function GroupsPage({ groups, navigate, onCreate }) {
   );
 }
 
-export function GroupDetailPage({ group, navigate }) {
+export function GroupDetailPage({ group, navigate, applications }) {
+  const user = useUser();
+  const [notice, setNotice] = useState("");
   if (!group)
     return (
       <WorkspaceFrame
@@ -148,75 +175,85 @@ export function GroupDetailPage({ group, navigate }) {
             <button
               className="add-application"
               type="button"
-              onClick={() => navigate("/candidaturas/nova")}
+              onClick={() => navigate("/candidaturas/nova?grupo=" + group.id)}
             >
               ＋ Compartilhar vaga
             </button>
           </div>
-          <div className="group-highlight large-highlight">
-            <span className="highlight-bubble">L</span>
-            <p>
-              <strong>Lucas compartilhou Frontend Developer</strong>
-              <small>Vaga em Curitiba · adicionada há 2 horas</small>
-            </p>
-            <button
-              className="secondary-action"
-              type="button"
-              onClick={() => navigate("/candidaturas")}
-            >
-              Ver vagas
-            </button>
-          </div>
-          <div className="group-highlight large-highlight">
-            <span className="highlight-bubble">M</span>
-            <p>
-              <strong>Marina marcou uma entrevista</strong>
-              <small>Nuvem Co. · hoje às 14h30</small>
-            </p>
-            <button
-              className="secondary-action"
-              type="button"
-              onClick={() => navigate("/candidaturas/nuvem")}
-            >
-              Ver processo
-            </button>
-          </div>
+
+          {applications.length === 0 && (
+            <p className="empty-state">Nenhuma vaga compartilhada ainda.</p>
+          )}
+          {applications.map((a) => (
+            <div className="group-highlight large-highlight" key={a.id}>
+              <span className="highlight-bubble">{a.ownerInitials}</span>
+              <p>
+                <strong>
+                  {a.role} · {a.company}
+                </strong>
+                <small>
+                  {a.ownerName} · {a.city} · {a.status}
+                </small>
+              </p>
+              <button
+                className="secondary-action"
+                onClick={() => navigate("/candidaturas/" + a.id)}
+              >
+                Ver processo
+              </button>
+            </div>
+          ))}
         </section>
         <aside className="dash-card members-card">
           <span className="section-kicker">PESSOAS</span>
           <h2>No plano com você</h2>
-          <div className="member-row">
-            <span className="group-avatar g-a">M</span>
-            <span>
-              <strong>Marina Costa</strong>
-              <small>Você</small>
-            </span>
-          </div>
-          <div className="member-row">
-            <span className="group-avatar g-b">L</span>
-            <span>
-              <strong>Lucas Almeida</strong>
-              <small>3 candidaturas</small>
-            </span>
-          </div>
-          <div className="member-row">
-            <span className="group-avatar g-c">R</span>
-            <span>
-              <strong>Rafaela Nunes</strong>
-              <small>2 candidaturas</small>
-            </span>
-          </div>
-          <button
-            className="outline-action"
-            type="button"
-            onClick={() =>
-              navigator.clipboard?.writeText(
-                `Newroots · convite para ${group.name}`,
-              )
-            }
-          >
-            Copiar convite <span>↗</span>
-          </button>
+          {group.people.map((person) => (
+            <div className="member-row" key={person.id}>
+              <span className="group-avatar g-a">
+                {person.photo ? (
+                  <img alt="" src={person.photo} />
+                ) : (
+                  person.name[0]
+                )}
+              </span>
+              <span>
+                <strong>
+                  {person.name}
+                  {user.id === person.id ? " (você)" : ""}
+                </strong>
+                <small>
+                  {person.applications} candidaturas · {person.responses}{" "}
+                  respostas
+                </small>
+              </span>
+            </div>
+          ))}
+          {group.inviteCode && (
+            <div className="product-form">
+              <label>
+                Código do convite
+                <input
+                  readOnly
+                  onFocus={(e) => e.target.select()}
+                  value={group.inviteCode}
+                />
+              </label>
+              <button
+                className="outline-action"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(group.inviteCode);
+                    setNotice("Código copiado.");
+                  } catch {
+                    setNotice("Selecione e copie o código acima.");
+                  }
+                }}
+              >
+                Copiar código
+              </button>
+              <small role="status">{notice}</small>
+            </div>
+          )}
         </aside>
       </div>
     </WorkspaceFrame>

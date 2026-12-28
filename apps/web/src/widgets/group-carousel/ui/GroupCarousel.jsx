@@ -5,7 +5,6 @@ export function GroupCarousel({
   group,
   groupIndex,
   groupCount,
-  applications,
   navigate,
   onPrevious,
   onNext,
@@ -34,7 +33,7 @@ export function GroupCarousel({
   }
 
   const people = group.people || [];
-  const stats = getGroupApplicationStats(people, applications);
+  const stats = getGroupApplicationStats(people);
   const maxApplications = Math.max(
     1,
     ...stats.map((person) => person.applicationCount),
@@ -77,16 +76,20 @@ export function GroupCarousel({
         {stats.map(({ person, applicationCount }) => (
           <div
             className="member-application-row"
-            key={`${group.id}-${person.name}`}
+            key={`${group.id}-${person.id}`}
           >
             <span className={`group-avatar ${person.tone || "g-a"}`}>
-              {person.initials || person.name.slice(0, 1)}
+              {person.photo ? (
+                <img alt="" src={person.photo} />
+              ) : (
+                person.name[0]
+              )}
             </span>
             <span className="member-application-name">{person.name}</span>
             <div className="member-application-track">
               <i
                 style={{
-                  width: `${Math.max(8, (applicationCount / maxApplications) * 100)}%`,
+                  width: `${(applicationCount / maxApplications) * 100}%`,
                 }}
               />
             </div>

@@ -57,6 +57,15 @@ test("cadastro, sessão, logout e login", async () => {
   await call("GET", "/auth/me", undefined, 401);
   const user = await register(call, "ana");
   assert.deepEqual(await call("GET", "/auth/me"), user);
+  const profile = {
+    name: "Ana Souza",
+    city: "Recife",
+    destination: "Curitiba",
+    notifications: true,
+    photo: "",
+  };
+  await call("PATCH", "/auth/me", profile);
+  Object.assign(user, profile);
   assert.equal(user.password_hash, undefined);
   await call("POST", "/auth/logout", {}, 204);
   await call("GET", "/applications", undefined, 401);
@@ -88,6 +97,11 @@ test("convite, visibilidade, filtros, entrevista e respostas", async () => {
   await other("POST", "/applications", shared, 403);
   const job = await owner("POST", "/applications", shared, 201);
   assert.equal(job.status, "Candidatura enviada");
+  assert.deepEqual(
+    (await friend("GET", "/applications?scope=visible")).map((a) => a.id),
+    [job.id],
+  );
+  assert.deepEqual(await other("GET", "/applications?scope=visible"), []);
   const path = "/applications/" + job.id;
   await other("GET", path, undefined, 404);
   await friend("PATCH", path, { status: "Aprovado" }, 404);

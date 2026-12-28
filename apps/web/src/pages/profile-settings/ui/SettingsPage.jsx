@@ -1,8 +1,50 @@
+import { useUser } from "../../../entities/session/index.js";
+import { api, useAction } from "../../../shared/api/index.js";
 import React, { useState } from "react";
 import { WorkspaceFrame } from "../../../widgets/workspace-layout/index.js";
 
-export function SettingsPage({ navigate, profilePhoto, onPhotoChange }) {
-  const [saved, setSaved] = useState(false);
+async function avatar(file) {
+  if (file.size > 8 * 1024 * 1024) throw Error("Escolha uma foto de até 8 MB.");
+  const bitmap = await createImageBitmap(file).catch(() => {
+    throw Error("Escolha uma imagem válida.");
+  });
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 144;
+  const size = Math.min(bitmap.width, bitmap.height);
+  canvas
+    .getContext("2d")
+    .drawImage(
+      bitmap,
+      (bitmap.width - size) / 2,
+      (bitmap.height - size) / 2,
+      size,
+      size,
+      0,
+      0,
+      144,
+      144,
+    );
+  bitmap.close();
+  return canvas.toDataURL("image/jpeg", 0.8);
+}
+export function SettingsPage({ navigate, write, onLogout }) {
+  const user = useUser();
+  const [profilePhoto, setPhoto] = useState(user.photo);
+  const { message, setMessage, pending, run } = useAction();
+  function save(event) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    run(async () => {
+      await write("/auth/me", "PATCH", {
+        name: data.get("name"),
+        city: data.get("city"),
+        destination: data.get("destination"),
+        notifications: data.has("notifications"),
+        photo: profilePhoto,
+      });
+      setMessage("Perfil salvo.");
+    });
+  }
   return (
     <WorkspaceFrame
       active=""
@@ -16,24 +58,18 @@ export function SettingsPage({ navigate, profilePhoto, onPhotoChange }) {
           <div className="form-card-heading">
             <span className="profile-avatar settings-avatar">
               {profilePhoto ? (
-                <img src={profilePhoto} alt="Foto de Marina Costa" />
+                <img src={profilePhoto} alt="Sua foto" />
               ) : (
-                "M"
+                user.name[0]
               )}
             </span>
             <div>
               <span className="section-kicker">PERFIL PESSOAL</span>
-              <h2>Marina Costa</h2>
+              <h2>{user.name}</h2>
               <p>Essa foto também identifica suas candidaturas no mapa.</p>
             </div>
           </div>
-          <form
-            className="product-form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setSaved(true);
-            }}
-          >
+          <form className="product-form" onSubmit={save}>
             <label>
               Foto do perfil
               <input
@@ -41,26 +77,32 @@ export function SettingsPage({ navigate, profilePhoto, onPhotoChange }) {
                 accept="image/*"
                 onChange={(event) => {
                   const file = event.target.files?.[0];
-                  if (file) onPhotoChange(URL.createObjectURL(file));
+                  if (file) run(async () => setPhoto(await avatar(file)));
                 }}
               />
             </label>
             <div className="form-grid">
               <label>
                 Nome
-                <input defaultValue="Marina Costa" />
+                <input
+                  required
+                  minLength={2}
+                  maxLength={100}
+                  name="name"
+                  defaultValue={user.name}
+                />
               </label>
               <label>
                 E-mail
-                <input type="email" defaultValue="marina@email.com" />
+                <input type="email" value={user.email} readOnly />
               </label>
               <label>
                 Cidade atual
-                <input defaultValue="São Paulo" />
+                <input name="city" defaultValue={user.city} />
               </label>
               <label>
                 Cidade de destino
-                <input defaultValue="Curitiba" />
+                <input name="destination" defaultValue={user.destination} />
               </label>
             </div>
             <div className="settings-divider" />
@@ -78,16 +120,24 @@ export function SettingsPage({ navigate, profilePhoto, onPhotoChange }) {
               <span>
                 <strong>Notificações de grupo</strong>
                 <small>
-                  Receber avisos quando novas vagas forem compartilhadas
+                  Salvar preferência para quando os avisos estiverem disponíveis
                 </small>
               </span>
-              <input type="checkbox" defaultChecked />
+              <input
+                name="notifications"
+                type="checkbox"
+                defaultChecked={user.notifications}
+              />
             </label>
             <div className="form-actions">
               <span className="inline-message success-text" role="status">
-                {saved ? "Preferências salvas nesta sessão." : ""}
+                {message}
               </span>
-              <button className="add-application" type="submit">
+              <button
+                className="add-application"
+                disabled={pending}
+                type="submit"
+              >
                 Salvar alterações
               </button>
             </div>
@@ -103,7 +153,13 @@ export function SettingsPage({ navigate, profilePhoto, onPhotoChange }) {
           <button
             className="outline-action"
             type="button"
-            onClick={() => navigate("/")}
+            disabled={pending}
+            onClick={() =>
+              run(async () => {
+                await api("/auth/logout", "POST", {});
+                onLogout();
+              })
+            }
           >
             Sair da conta <span>→</span>
           </button>

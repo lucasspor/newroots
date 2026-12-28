@@ -1,3 +1,5 @@
+import { useAction } from "../../../shared/api/index.js";
+import { useUser } from "../../../entities/session/index.js";
 import React, { useState } from "react";
 import { WorkspaceFrame } from "../../../widgets/workspace-layout/index.js";
 import {
@@ -10,8 +12,15 @@ export function ApplicationsPage({ applications, navigate }) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("Todos os estados");
   const [city, setCity] = useState("Todas as cidades");
+  const [region, setRegion] = useState("");
+  const [district, setDistrict] = useState("");
+  const local = applications.filter(
+    (a) => city === "Todas as cidades" || a.city === city,
+  );
   const filtered = applications.filter(
     (item) =>
+      (!region || item.region === region) &&
+      (!district || item.neighborhood === district) &&
       `${item.role} ${item.company} ${item.neighborhood} ${item.city}`
         .toLowerCase()
         .includes(query.toLowerCase()) &&
@@ -65,11 +74,47 @@ export function ApplicationsPage({ applications, navigate }) {
           <select
             aria-label="Filtrar por cidade"
             value={city}
-            onChange={(event) => setCity(event.target.value)}
+            onChange={(event) => {
+              setCity(event.target.value);
+              setRegion("");
+              setDistrict("");
+            }}
           >
             <option>Todas as cidades</option>
             {[...new Set(applications.map((item) => item.city))].map((item) => (
               <option key={item}>{item}</option>
+            ))}
+          </select>
+          <select
+            aria-label="Região"
+            value={region}
+            onChange={(e) => {
+              setRegion(e.target.value);
+              setDistrict("");
+            }}
+          >
+            <option value="">Todas as regiões</option>
+            {[...new Set(local.map((a) => a.region).filter(Boolean))].map(
+              (r) => (
+                <option key={r}>{r}</option>
+              ),
+            )}
+          </select>
+          <select
+            aria-label="Bairro"
+            value={district}
+            onChange={(e) => setDistrict(e.target.value)}
+          >
+            <option value="">Todos os bairros</option>
+            {[
+              ...new Set(
+                local
+                  .filter((a) => !region || a.region === region)
+                  .map((a) => a.neighborhood)
+                  .filter(Boolean),
+              ),
+            ].map((r) => (
+              <option key={r}>{r}</option>
             ))}
           </select>
         </div>
@@ -116,22 +161,44 @@ export function ApplicationsPage({ applications, navigate }) {
   );
 }
 
-export function NewApplicationPage({ navigate, onCreate }) {
-  const [message, setMessage] = useState("");
-  const submit = (event) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const application = createApplicationDraft(data, {
-      name: "Marina Costa",
-      initials: "M",
+function Sharing({ groups, value, onChange }) {
+  return (
+    <label className="full-field">
+      Compartilhar com
+      <select
+        name="groupId"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        <option value="">Somente eu</option>
+        {groups.map((g) => (
+          <option key={g.id} value={g.id}>
+            {g.name}
+          </option>
+        ))}
+      </select>
+      {value && (
+        <small>
+          Todos no grupo poderão ver os detalhes, inclusive entrevista e
+          observações.
+        </small>
+      )}
+    </label>
+  );
+}
+export function NewApplicationPage({ navigate, write, groups }) {
+  const { pending, message, run } = useAction();
+  const selected = new URLSearchParams(location.search).get("grupo");
+  const [groupId, setGroup] = useState(
+    groups.find((g) => g.id === selected)?.id || "",
+  );
+  const submit = (e) => {
+    e.preventDefault();
+    const data = createApplicationDraft(new FormData(e.currentTarget));
+    run(async () => {
+      const application = await write("/applications", "POST", data);
+      navigate("/candidaturas/" + application.id);
     });
-    if (!application) {
-      setMessage("Preencha o cargo e a empresa para continuar.");
-      return;
-    }
-    onCreate(application);
-    navigate(`/candidaturas/${application.id}`);
   };
   return (
     <WorkspaceFrame
@@ -166,16 +233,21 @@ export function NewApplicationPage({ navigate, onCreate }) {
             </label>
             <label>
               Cidade
-              <input name="city" placeholder="Ex.: Curitiba" />
+              <input name="city" required placeholder="Ex.: Curitiba" />
             </label>
             <label>
-              Bairro ou região
+              Região
+              <input name="region" placeholder="Ex.: Sul" />
+            </label>
+            <label>
+              Bairro
               <input name="neighborhood" placeholder="Ex.: Batel" />
             </label>
             <label>
               Entrevista (se já estiver marcada)
               <input name="interviewDate" type="datetime-local" />
             </label>
+            <Sharing groups={groups} value={groupId} onChange={setGroup} />
             <label className="full-field">
               Observações
               <textarea
@@ -196,7 +268,11 @@ export function NewApplicationPage({ navigate, onCreate }) {
             >
               Cancelar
             </button>
-            <button className="add-application" type="submit">
+            <button
+              disabled={pending}
+              className="add-application"
+              type="submit"
+            >
               Salvar candidatura <span>→</span>
             </button>
           </div>
@@ -206,7 +282,15 @@ export function NewApplicationPage({ navigate, onCreate }) {
   );
 }
 
-export function ApplicationDetailPage({ application, navigate, onUpdate }) {
+export function ApplicationDetailPage({
+  application,
+  navigate,
+  write,
+  groups,
+}) {
+  const { pending, message, run } = useAction();
+  const [groupId, setGroup] = useState(application?.groupId || "");
+  const mine = useUser().id === application?.ownerId;
   const [status, setStatus] = useState(
     application?.status || "Candidatura enviada",
   );
@@ -239,17 +323,30 @@ export function ApplicationDetailPage({ application, navigate, onUpdate }) {
         </button>
       </WorkspaceFrame>
     );
-  const save = () => {
-    onUpdate(application.id, {
-      status,
-      tone: statusTone(status),
-      interviewDate,
-      notes,
-      responseState,
-      responseNote,
-      date: "Atualizada agora",
+  const path = "/applications/" + application.id;
+  const remove = () => {
+    if (confirm("Excluir esta candidatura definitivamente?"))
+      run(async () => {
+        await write(path, "DELETE", {});
+        navigate("/candidaturas", true);
+      });
+  };
+  const save = (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.currentTarget));
+    run(async () => {
+      setSaved(false);
+      await write(path, "PATCH", {
+        ...data,
+        status,
+        interviewDate,
+        notes,
+        responseState,
+        responseNote,
+        groupId: groupId || null,
+      });
+      setSaved(true);
     });
-    setSaved(true);
   };
   return (
     <WorkspaceFrame
@@ -284,78 +381,126 @@ export function ApplicationDetailPage({ application, navigate, onUpdate }) {
             </div>
           </div>
           <div className="detail-rule" />
-          <div className="detail-fields">
-            <label>
-              Estado do processo
-              <select
-                value={status}
-                onChange={(event) => {
-                  setStatus(event.target.value);
-                  setSaved(false);
-                }}
-              >
-                {statusOptions.map((item) => (
-                  <option key={item}>{item}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Recebeu resposta?
-              <select
-                value={responseState}
-                onChange={(event) => {
-                  setResponseState(event.target.value);
-                  setSaved(false);
-                }}
-              >
-                <option value="nao">Não</option>
-                <option value="sim">Sim</option>
-              </select>
-            </label>
-            <label>
-              Data da entrevista
-              <input
-                type="datetime-local"
-                value={interviewDate}
-                onChange={(event) => {
-                  setInterviewDate(event.target.value);
-                  setSaved(false);
-                }}
-              />
-            </label>
-            <label className="full-field">
-              Observação da resposta
-              <textarea
-                rows="3"
-                value={responseNote}
-                onChange={(event) => {
-                  setResponseNote(event.target.value);
-                  setSaved(false);
-                }}
-                placeholder="Ex.: recebeu retorno por e-mail, convite para entrevista..."
-              />
-            </label>
-            <label className="full-field">
-              Observações gerais
-              <textarea
-                rows="3"
-                value={notes}
-                onChange={(event) => {
-                  setNotes(event.target.value);
-                  setSaved(false);
-                }}
-                placeholder="Adicione suas anotações"
-              />
-            </label>
-          </div>
-          <div className="form-actions">
-            <span className="inline-message success-text" role="status">
-              {saved ? "Alterações salvas nesta sessão." : ""}
-            </span>
-            <button className="add-application" type="button" onClick={save}>
-              Salvar alterações
-            </button>
-          </div>
+          <p>
+            {mine
+              ? "Sua candidatura"
+              : "Compartilhada por " +
+                application.ownerName +
+                " · somente leitura"}
+          </p>
+          <form onSubmit={save} onChange={() => setSaved(false)}>
+            <fieldset
+              className="detail-fields"
+              disabled={!mine || pending}
+              style={{ border: 0, minWidth: 0, padding: 0 }}
+            >
+              {Object.entries({
+                role: "Cargo",
+                company: "Empresa",
+                city: "Cidade",
+                region: "Região",
+                neighborhood: "Bairro",
+                url: "Link da vaga",
+              }).map(([key, title]) => (
+                <label key={key}>
+                  {title}
+                  <input
+                    name={key}
+                    type={key === "url" ? "url" : "text"}
+                    required={["city", "role", "company"].includes(key)}
+                    defaultValue={application[key]}
+                  />
+                </label>
+              ))}
+              {mine && (
+                <Sharing groups={groups} value={groupId} onChange={setGroup} />
+              )}
+              <label>
+                Estado do processo
+                <select
+                  value={status}
+                  onChange={(event) => {
+                    setStatus(event.target.value);
+                    setSaved(false);
+                  }}
+                >
+                  {statusOptions.map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Recebeu resposta?
+                <select
+                  value={responseState}
+                  onChange={(event) => {
+                    setResponseState(event.target.value);
+                    setSaved(false);
+                  }}
+                >
+                  <option value="nao">Não</option>
+                  <option value="sim">Sim</option>
+                </select>
+              </label>
+              <label>
+                Data da entrevista
+                <input
+                  type="datetime-local"
+                  value={interviewDate}
+                  onChange={(event) => {
+                    setInterviewDate(event.target.value);
+                    setSaved(false);
+                  }}
+                />
+              </label>
+              <label className="full-field">
+                Observação da resposta
+                <textarea
+                  rows="3"
+                  value={responseNote}
+                  onChange={(event) => {
+                    setResponseNote(event.target.value);
+                    setSaved(false);
+                  }}
+                  placeholder="Ex.: recebeu retorno por e-mail, convite para entrevista..."
+                />
+              </label>
+              <label className="full-field">
+                Observações gerais
+                <textarea
+                  rows="3"
+                  value={notes}
+                  onChange={(event) => {
+                    setNotes(event.target.value);
+                    setSaved(false);
+                  }}
+                  placeholder="Adicione suas anotações"
+                />
+              </label>
+            </fieldset>
+            {mine && (
+              <div className="form-actions">
+                <span role="status" className="inline-message">
+                  {message || (saved ? "Alterações salvas." : "")}
+                </span>
+                <button
+                  type="button"
+                  className="secondary-action"
+                  disabled={pending}
+                  onClick={remove}
+                >
+                  Excluir
+                </button>
+                <button
+                  className="add-application"
+                  type="submit"
+                  disabled={pending}
+                >
+                  Salvar alterações
+                </button>
+              </div>
+            )}
+          </form>
         </section>
         <aside className="dash-card detail-side">
           <span className="section-kicker">RESUMO</span>

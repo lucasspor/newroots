@@ -1,5 +1,7 @@
+import { useUser } from "../../../entities/session/index.js";
 import React from "react";
 export function WorkspaceSidebar({ active, navigate }) {
+  const user = useUser();
   const navItems = [
     { key: "dashboard", label: "Visão geral", icon: "▦", path: "/inicio" },
     {
@@ -71,9 +73,15 @@ export function WorkspaceSidebar({ active, navigate }) {
           type="button"
           onClick={() => navigate("/perfil/configuracoes")}
         >
-          <span className="profile-avatar">M</span>
+          <span className="profile-avatar">
+            {user.photo ? (
+              <img alt="" src={user.photo} />
+            ) : (
+              user.name[0].toUpperCase()
+            )}
+          </span>
           <span>
-            <strong>Marina Costa</strong>
+            <strong>{user.name}</strong>
             <small>Meu perfil</small>
           </span>
           <span className="profile-more">···</span>
@@ -92,6 +100,7 @@ export function WorkspaceFrame({
   action,
   children,
 }) {
+  const user = useUser();
   return (
     <main className="dashboard-shell">
       <WorkspaceSidebar active={active} navigate={navigate} />
@@ -102,22 +111,17 @@ export function WorkspaceFrame({
           </div>
           <div className="topbar-actions">
             <button
-              className="icon-button"
-              aria-label="Notificações"
               type="button"
+              className="profile-avatar top-avatar"
+              aria-label="Abrir perfil"
+              onClick={() => navigate("/perfil/configuracoes")}
             >
-              <svg viewBox="0 0 20 20" fill="none">
-                <path
-                  d="M15 7a5 5 0 0 0-10 0c0 5-2 5-2 6h14c0-1-2-1-2-6ZM8 16h4"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <i />
+              {user.photo ? (
+                <img alt="" src={user.photo} />
+              ) : (
+                user.name[0].toUpperCase()
+              )}
             </button>
-            <span className="profile-avatar top-avatar">M</span>
           </div>
         </header>
         <div className="dash-content">

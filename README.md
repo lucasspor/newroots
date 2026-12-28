@@ -1,5 +1,7 @@
 # Newroots
 
+[Roadmap e andamento das entregas](ROADMAP.md)
+
 Protótipo web em React e Vite para acompanhar carreira, candidaturas, grupos e planos de mudança.
 
 ## Estrutura do monorepo
@@ -44,7 +46,9 @@ A SPA usa apenas o arquivo `apps/web/index.html`. Na hospedagem, redirecione int
 - `/grupos/:id` — detalhes e atividade do grupo
 - `/perfil/configuracoes` — perfil e preferências
 
-Os dados de demonstração de grupos e candidaturas ficam no `localStorage` deste navegador. Login e cadastro ainda são apenas fluxos de interface, sem autenticação real nem compartilhamento entre usuários.
+Após configurar o banco, mantenha `npm run api` e `npm run dev` em terminais separados. O frontend usa a API para autenticação, perfil, grupos e candidaturas. Os registros do antigo protótipo local permanecem no navegador e não são importados. Para produção, encaminhe `/api` ao Express antes do redirecionamento da SPA.
+
+Para compartilhar, crie um grupo, envie o código exibido ao criador e selecione o grupo na candidatura. Os membros podem ler todos os campos compartilhados. Só o autor pode editar ou excluir. O mapa usa coordenadas aproximadas para bairros cadastrados de Curitiba, São Paulo e Florianópolis.
 
 ## Organização do código
 

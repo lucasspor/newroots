@@ -1,14 +1,23 @@
+import { api, useAction } from "../../../shared/api/index.js";
 import React, { useState } from "react";
-import { Brand, WelcomePanel, GoogleButton, MailIcon, PersonIcon, LockIcon, EyeButton, Footer } from "../../../widgets/auth-layout/index.js";
+import {
+  Brand,
+  WelcomePanel,
+  MailIcon,
+  PersonIcon,
+  LockIcon,
+  EyeButton,
+  Footer,
+} from "../../../widgets/auth-layout/index.js";
 import "./cadastro.css";
 
-export function SignupPage({ navigate }) {
-  const [message, setMessage] = useState("");
-  const [success, setSuccess] = useState(false);
+export function SignupPage({ navigate, onAuth }) {
+  const { message, setMessage, pending, run } = useAction();
+
   const [visible, setVisible] = useState(false);
   const submit = (event) => {
     event.preventDefault();
-    setSuccess(false);
+
     const form = event.currentTarget;
     const name = form.elements.namedItem("name");
     const email = form.elements.namedItem("email");
@@ -30,7 +39,16 @@ export function SignupPage({ navigate }) {
     } else if (!terms.checked) {
       setMessage("Aceite os termos para criar sua conta.");
       terms.focus();
-    } else navigate("/inicio");
+    } else
+      run(async () => {
+        const data = new FormData(form);
+        const body = {
+          email: data.get("email"),
+          password: data.get("password"),
+        };
+        if (data.has("name")) body.name = data.get("name");
+        onAuth(await api("/auth/register", "POST", body));
+      });
   };
   return (
     <main className="login-layout">
@@ -43,21 +61,6 @@ export function SignupPage({ navigate }) {
             <h2 id="signup-title">Crie sua conta</h2>
             <p>Comece a planejar seus próximos passos.</p>
           </div>
-          <GoogleButton
-            onClick={() => {
-              setSuccess(false);
-              setMessage(
-                "O cadastro com Google será conectado na próxima etapa.",
-              );
-            }}
-          >
-            Continuar com Google
-          </GoogleButton>
-          <div className="divider">
-            <span />
-            <small>ou crie com seu e-mail</small>
-            <span />
-          </div>
           <form onSubmit={submit} noValidate>
             <label htmlFor="full-name">Nome</label>
             <div className="input-wrap">
@@ -65,6 +68,7 @@ export function SignupPage({ navigate }) {
               <input
                 id="full-name"
                 name="name"
+                maxLength={100}
                 type="text"
                 autoComplete="name"
                 placeholder="Como podemos te chamar?"
@@ -94,6 +98,7 @@ export function SignupPage({ navigate }) {
                 placeholder="Pelo menos 8 caracteres"
                 required
                 minLength="8"
+                maxLength={128}
               />
               <EyeButton
                 visible={visible}
@@ -111,6 +116,7 @@ export function SignupPage({ navigate }) {
                 placeholder="Digite a senha novamente"
                 required
                 minLength="8"
+                maxLength={128}
               />
             </div>
             <label className="terms-check">
@@ -120,14 +126,10 @@ export function SignupPage({ navigate }) {
                 <a href="#privacidade">Política de privacidade</a>.
               </span>
             </label>
-            <div
-              className={`form-message${success ? " success" : ""}`}
-              role="status"
-              aria-live="polite"
-            >
+            <div className="form-message" role="status" aria-live="polite">
               {message}
             </div>
-            <button className="submit-button" type="submit">
+            <button disabled={pending} className="submit-button" type="submit">
               Criar minha conta <span aria-hidden="true">→</span>
             </button>
           </form>

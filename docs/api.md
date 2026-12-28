@@ -12,7 +12,7 @@ npm run api
 
 O PostgreSQL 16 usa a porta local 5433 e o volume pgdata. O comando `docker compose down` preserva o volume. Para usar um PostgreSQL já existente, aponte DATABASE_URL para um banco dedicado e pule o Docker. As migrações SQL numeradas em `apps/api/src/db/migrations` são aplicadas uma única vez em ordem alfabética.
 
-Em outro terminal, rode `npm run dev`. O Vite encaminha /api para http://127.0.0.1:3001. Se mudar PORT, ajuste também `apps/web/vite.config.js`. As páginas React ainda não chamam a API e os dados do navegador não são importados. Para validar as rotas, use `npm run test:api` no banco de desenvolvimento. Os testes criam e removem um esquema exclusivo.
+Em outro terminal, rode `npm run dev`. O Vite encaminha /api para http://127.0.0.1:3001. Se mudar PORT, ajuste também `apps/web/vite.config.js`. As páginas React usam o cookie de sessão da API. Os dados de demonstração antigos não são importados. Para validar as rotas, use `npm run test:api` no banco de desenvolvimento. Os testes criam e removem um esquema exclusivo.
 
 ## Rotas
 
@@ -24,11 +24,12 @@ Use o prefixo `/api`. Envie JSON com `Content-Type: application/json` nas escrit
 | POST | /auth/register | name, email, password de 8 a 128 caracteres |
 | POST | /auth/login | email, password |
 | GET | /auth/me | Usuário atual |
+| PATCH | /auth/me | Envie name, city, destination, notifications (booleano) e photo (vazio ou JPEG em data URL de até 55.000 caracteres) |
 | POST | /auth/logout | Revoga a sessão |
 | GET | /groups | Grupos do usuário, membros e totais de candidaturas e respostas por pessoa |
 | POST | /groups | name, city. O criador recebe inviteCode |
 | POST | /groups/join | inviteCode recebido do criador |
-| GET | /applications | Candidaturas próprias. Com groupId, lista as compartilhadas naquele grupo |
+| GET | /applications | Candidaturas próprias. Com scope=visible, inclui vagas compartilhadas com o usuário. Com groupId, lista as compartilhadas naquele grupo |
 | POST | /applications | Exige role, company, city. Começa como Candidatura enviada |
 | GET | /applications/:id | Detalhes para o autor e membros do grupo selecionado |
 | PATCH | /applications/:id | Atualiza campos enviados pelo autor |

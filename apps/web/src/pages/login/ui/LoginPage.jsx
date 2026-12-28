@@ -1,27 +1,40 @@
+import { api, useAction } from "../../../shared/api/index.js";
 import React, { useState } from "react";
-import { Brand, WelcomePanel, GoogleButton, MailIcon, LockIcon, EyeButton, Footer } from "../../../widgets/auth-layout/index.js";
+import {
+  Brand,
+  WelcomePanel,
+  MailIcon,
+  LockIcon,
+  EyeButton,
+  Footer,
+} from "../../../widgets/auth-layout/index.js";
 
 const signupPath = "/criar-conta";
 
-export function LoginPage({ navigate }) {
-  const [message, setMessage] = useState("");
-  const [success, setSuccess] = useState(false);
+export function LoginPage({ navigate, onAuth }) {
+  const { message, setMessage, pending, run } = useAction();
+
   const [visible, setVisible] = useState(false);
   const submit = (event) => {
     event.preventDefault();
-    setSuccess(false);
+
     const form = event.currentTarget;
     if (!form.email.validity.valid) {
       setMessage("Digite um e-mail válido para continuar.");
       form.email.focus();
       return;
     }
-    if (form.password.value.length < 6) {
-      setMessage("Sua senha precisa ter pelo menos 6 caracteres.");
+    if (form.password.value.length < 8) {
+      setMessage("Sua senha precisa ter pelo menos 8 caracteres.");
       form.password.focus();
       return;
     }
-    navigate("/inicio");
+    run(async () => {
+      const data = new FormData(form);
+      const body = { email: data.get("email"), password: data.get("password") };
+      if (data.has("name")) body.name = data.get("name");
+      onAuth(await api("/auth/login", "POST", body));
+    });
   };
   return (
     <main className="login-layout">
@@ -33,21 +46,6 @@ export function LoginPage({ navigate }) {
             <div className="welcome-back">QUE BOM TER VOCÊ AQUI</div>
             <h2 id="login-title">Entre na sua conta</h2>
             <p>Acesse sua rede e continue de onde parou.</p>
-          </div>
-          <GoogleButton
-            onClick={() => {
-              setSuccess(false);
-              setMessage(
-                "O acesso com Google será conectado na próxima etapa.",
-              );
-            }}
-          >
-            Continuar com Google
-          </GoogleButton>
-          <div className="divider">
-            <span />
-            <small>ou entre com seu e-mail</small>
-            <span />
           </div>
           <form onSubmit={submit} noValidate>
             <label htmlFor="email">E-mail</label>
@@ -83,21 +81,18 @@ export function LoginPage({ navigate }) {
                 autoComplete="current-password"
                 placeholder="Digite sua senha"
                 required
-                minLength="6"
+                minLength="8"
+                maxLength={128}
               />
               <EyeButton
                 visible={visible}
                 onClick={() => setVisible(!visible)}
               />
             </div>
-            <div
-              className={`form-message${success ? " success" : ""}`}
-              role="status"
-              aria-live="polite"
-            >
+            <div className="form-message" role="status" aria-live="polite">
               {message}
             </div>
-            <button className="submit-button" type="submit">
+            <button disabled={pending} className="submit-button" type="submit">
               Entrar <span aria-hidden="true">→</span>
             </button>
           </form>
