@@ -173,6 +173,10 @@ test("recuperação por SMTP, expiração, uso único e sessões", async (t) => 
     sendMail: async (message) => sent.push(message),
   }));
   const env = {
+    NODE_ENV: "test",
+    SMTP_USER: "",
+    SMTP_PASS: "",
+    SMTP_PORT: "1025",
     SMTP_HOST: "127.0.0.1",
     MAIL_FROM: "teste@example.org",
     APP_URL: "http://localhost:5173",
@@ -188,6 +192,11 @@ test("recuperação por SMTP, expiração, uso único e sessões", async (t) => 
   const a = client(),
     b = client();
   const { email, id } = await register(a, "reset");
+  process.env.APP_URL = "invalid";
+  assert.deepEqual(await b("GET", "/auth/recovery/config"), { enabled: false });
+  await b("POST", "/auth/forgot-password", { email }, 503);
+  process.env.APP_URL = env.APP_URL;
+  assert.deepEqual(await b("GET", "/auth/recovery/config"), { enabled: true });
   const request = () => b("POST", "/auth/forgot-password", { email }, 204);
   await b(
     "POST",

@@ -172,6 +172,10 @@ auth.patch("/password", requireUser, accountLimit, async (req, res) => {
   res.clearCookie("session", cookie).sendStatus(204);
 });
 
+auth.get("/recovery/config", (_req, res) => {
+  res.json({ enabled: Boolean(recoveryMailer()) });
+});
+
 const recoveryLimit = rateLimit({
   windowMs: 900000,
   limit: 6,
@@ -242,11 +246,9 @@ auth.post("/google", throttle, async (req, res) => {
     .parse(req.body);
   const identity = await googleIdentity(req, res, credential);
   if (!identity)
-    return res
-      .status(403)
-      .json({
-        error: "Não foi possível confirmar sua conta Google. Tente novamente.",
-      });
+    return res.status(403).json({
+      error: "Não foi possível confirmar sua conta Google. Tente novamente.",
+    });
   const session = await transaction(async (client) => {
     const {
       rows: [user],
@@ -287,11 +289,9 @@ auth.delete("/me", requireUser, accountLimit, async (req, res) => {
     return (await deleteAccount(client, user.id, transfers)) ? 204 : 409;
   });
   if (status === 409)
-    return res
-      .status(status)
-      .json({
-        error: "Escolha um novo responsável para cada grupo compartilhado.",
-      });
+    return res.status(status).json({
+      error: "Escolha um novo responsável para cada grupo compartilhado.",
+    });
   if (status !== 204)
     return res
       .status(status)

@@ -28,6 +28,7 @@ Use o prefixo `/api`. Envie JSON com `Content-Type: application/json` nas escrit
 | GET | /auth/me | Usuário atual |
 | PATCH | /auth/me | Envie name, city, destination, notifications (booleano) e photo (vazio ou JPEG em data URL de até 55.000 caracteres) |
 | PATCH | /auth/password | currentPassword e password. Encerra todas as sessões |
+| GET | /auth/recovery/config | Indica se o envio está configurado pelo campo enabled. Não testa a conexão. |
 | POST | /auth/forgot-password | email. Solicita um link de uso único |
 | POST | /auth/reset-password | token e password. Encerra todas as sessões |
 | GET | /auth/google/config | ID público do cliente e nonce quando habilitado |
