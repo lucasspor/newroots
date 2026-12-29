@@ -64,6 +64,8 @@ test("convite, visibilidade, filtros, entrevista e respostas", async () => {
     responseNote: "RH",
     status: "Entrevista marcada",
   });
+  assert.equal((await friend("GET", path)).interviewDate, null);
+  await owner("PATCH", path, { shareInterview: true });
   assert.equal((await friend("GET", path)).interviewDate, interviewDate);
   const filter =
     "/applications?groupId=" +

@@ -8,14 +8,35 @@ import { applications } from "./routes/applications.js";
 import { goals } from "./routes/goals.js";
 import { notifications } from "./routes/notifications.js";
 
+import { securityHeaders } from "./headers.js";
+import { fileURLToPath } from "node:url";
 export const app = express();
+app.use(securityHeaders);
+if (process.env.NODE_ENV === "production") {
+  const origin = new URL(process.env.APP_URL);
+  if (origin.protocol !== "https:") throw Error("Configure APP_URL com HTTPS");
+  app.set("trust proxy", "loopback");
+  app.use((req, res, next) =>
+    req.secure ? next() : res.status(400).json({ error: "HTTPS obrigatório." }),
+  );
+  const root = fileURLToPath(new URL("../../web/dist/", import.meta.url));
+  app.use(express.static(root));
+  app.get(/^(?!\/api(?:\/|$)).*/, (_req, res) =>
+    res.sendFile("index.html", { root }),
+  );
+}
 app.disable("x-powered-by");
 app.use((req, res, next) => {
   res.set("Cache-Control", "no-store");
+  const origins =
+    process.env.NODE_ENV === "production"
+      ? [new URL(process.env.APP_URL).origin]
+      : [req.protocol + "://" + req.get("host"), process.env.APP_URL];
   if (
     !["GET", "HEAD"].includes(req.method) &&
     (!req.get("content-type")?.match(/^application\/json(?:;|$)/i) ||
-      req.get("sec-fetch-site") === "cross-site")
+      ["cross-site", "same-site"].includes(req.get("sec-fetch-site")) ||
+      (req.get("origin") && !origins.includes(req.get("origin"))))
   )
     return res.status(415).json({ error: "Envie JSON da mesma origem." });
   next();
@@ -33,12 +54,12 @@ app.use("/api/notifications", requireUser, notifications);
 app.use((req, res) => res.status(404).json({ error: "Rota não encontrada." }));
 app.use((err, req, res, next) => {
   if (err instanceof ZodError)
-    return res
-      .status(400)
-      .json({
-        error: "Dados inválidos.",
-        fields: err.issues.map((i) => i.path.join(".")),
-      });
+    return res.status(400).json({
+      error: "Dados inválidos.",
+      fields: err.issues.map((i) => i.path.join(".")),
+    });
+  if (err.constraint === "users_nickname_key")
+    return res.status(409).json({ error: "Esse nickname já está em uso." });
   if (err.code === "23505")
     return res.status(409).json({ error: "Cadastro já existente." });
   if (err.code === "23503")

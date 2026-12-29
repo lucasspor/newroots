@@ -15,6 +15,9 @@ const location = z.strictObject({
   groupId: z.uuid().nullable().optional(),
 });
 const draft = location.extend({
+  shareAddress: z.boolean().optional(),
+  shareInterview: z.boolean().optional(),
+  shareNotes: z.boolean().optional(),
   address: z.string().trim().max(200).optional(),
   latitude: z.number().min(-90).max(90).nullable().optional(),
   longitude: z.number().min(-180).max(180).nullable().optional(),
@@ -50,7 +53,14 @@ const changes = draft
 
 // Only keys from the strict schemas above become column names.
 const column = (key) => '"' + key + '"';
-const fields = `a.*,u.name AS "ownerName"`;
+const fields = `a.id,a."ownerId",a."groupId",a.company,a.role,a.city,a.uf,a.region,a.neighborhood,
+ a.status,a.url,a."createdAt",a."responseState",a."shareNotes",a."shareAddress",a."shareInterview",u.name AS "ownerName",
+ CASE WHEN a."ownerId"=$1 OR a."shareNotes" THEN a.notes ELSE '' END AS notes,
+ CASE WHEN a."ownerId"=$1 OR a."shareNotes" THEN a."responseNote" ELSE '' END AS "responseNote",
+ CASE WHEN a."ownerId"=$1 OR a."shareAddress" THEN a.address ELSE '' END AS address,
+ CASE WHEN a."ownerId"=$1 OR a."shareAddress" THEN a.latitude END AS latitude,
+ CASE WHEN a."ownerId"=$1 OR a."shareAddress" THEN a.longitude END AS longitude,
+ CASE WHEN a."ownerId"=$1 OR a."shareInterview" THEN a."interviewDate" END AS "interviewDate"`;
 const visible = `(a."ownerId"=$1 OR EXISTS (SELECT FROM members WHERE user_id=$1 AND group_id=a."groupId"))`;
 applications.get("/", async (req, res) => {
   const { scope, ...filters } = location
@@ -110,12 +120,9 @@ applications.post(
     try {
       res.json(await locate(input));
     } catch {
-      res
-        .status(503)
-        .json({
-          error:
-            "Busca indisponível. Tente novamente ou informe as coordenadas.",
-        });
+      res.status(503).json({
+        error: "Busca indisponível. Tente novamente ou informe as coordenadas.",
+      });
     }
   },
 );

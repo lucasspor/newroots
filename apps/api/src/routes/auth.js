@@ -1,21 +1,23 @@
+import { accountSecurity } from "./security.js";
+import { digest, securityEvent, secondFactor } from "../security.js";
 import { deleteAccount } from "../deleteAccount.js";
 import { googleConfig, googleIdentity } from "../google.js";
 import { recoveryMailer } from "../mail.js";
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
-import { randomBytes, createHash, scrypt, timingSafeEqual } from "node:crypto";
+import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { z } from "zod";
 import { db, transaction } from "../db/db.js";
 
 const publicFields =
-  'id,name,email,city,destination,photo,notifications,(password_hash IS NOT NULL) AS "hasPassword"';
+  'id,name,email,city,destination,photo,notifications,nickname,tags,verified,(totp_secret IS NOT NULL) AS "twoFactor",(password_hash IS NOT NULL) AS "hasPassword"';
 const derive = promisify(scrypt);
 const credentials = z.strictObject({
   email: z.string().trim().toLowerCase().max(254).email(),
   password: z.string().min(8).max(128),
 });
-const digest = (token) => createHash("sha256").update(token).digest("hex");
+
 const cookie = {
   httpOnly: true,
   sameSite: "lax",
@@ -46,6 +48,8 @@ async function setPassword(client, userId, hash) {
   ]);
   await client.query("DELETE FROM password_resets WHERE user_id=$1", [userId]);
   await client.query("DELETE FROM sessions WHERE user_id=$1", [userId]);
+  await client.query("DELETE FROM challenges WHERE user_id=$1", [userId]);
+  await securityEvent(client, userId, "Senha alterada e sessões encerradas");
 }
 async function issueSession(client, id) {
   const token = randomBytes(32).toString("hex");
@@ -54,6 +58,7 @@ async function issueSession(client, id) {
     "INSERT INTO sessions(token_hash,user_id) VALUES ($1,$2)",
     [digest(token), id],
   );
+  await securityEvent(client, id, "Sessão iniciada");
   return token;
 }
 export const auth = Router();
@@ -79,12 +84,21 @@ auth.post("/register", throttle, async (req, res) => {
   res.cookie("session", token, cookie).status(201).json(user);
 });
 auth.post("/login", throttle, async (req, res) => {
-  const { email, password } = credentials.parse(req.body);
+  const { email, password, code } = credentials
+    .extend({ code: z.string().max(40).optional() })
+    .parse(req.body);
   const {
     rows: [account],
   } = await db.query("SELECT * FROM users WHERE email=$1", [email]);
-  if (!(await matches(password, account?.password_hash)))
+  if (!(await matches(password, account?.password_hash))) {
+    if (account)
+      await securityEvent(db, account.id, "Tentativa de login sem sucesso");
     return res.status(401).json({ error: "E-mail ou senha incorretos." });
+  }
+  if (account.totp_secret && !code)
+    return res.status(428).json({
+      error: "Informe o código do autenticador ou um código de reserva.",
+    });
   const session = await transaction(async (client) => {
     const {
       rows: [user],
@@ -92,9 +106,16 @@ auth.post("/login", throttle, async (req, res) => {
       `SELECT ${publicFields} FROM users WHERE id=$1 AND password_hash=$2 FOR UPDATE`,
       [account.id, account.password_hash],
     );
+    if (user && !(await secondFactor(client, user.id, code))) {
+      await securityEvent(client, user.id, "Segundo fator recusado");
+      return null;
+    }
     if (user) return { user, token: await issueSession(client, user.id) };
   });
-  if (!session) return res.status(401).json({ error: "Entre novamente." });
+  if (!session)
+    return res.status(401).json({
+      error: "Código inválido ou já utilizado. Aguarde o próximo código.",
+    });
   res.cookie("session", session.token, cookie).json(session.user);
 });
 auth.post("/logout", async (req, res) => {
@@ -117,7 +138,7 @@ export async function requireUser(req, res, next) {
 auth.get("/me", requireUser, (req, res) => res.json(req.user));
 
 auth.patch("/me", requireUser, async (req, res) => {
-  const { name, city, destination, photo, notifications } = z
+  const { name, city, destination, photo, notifications, nickname, tags } = z
     .strictObject({
       name: z.string().trim().min(2).max(100),
       city: z.string().trim().max(120),
@@ -128,13 +149,37 @@ auth.patch("/me", requireUser, async (req, res) => {
         .regex(/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/)
         .or(z.literal("")),
       notifications: z.boolean(),
+      nickname: z
+        .string()
+        .trim()
+        .toLowerCase()
+        .regex(/^@?[a-z0-9_]{3,24}$|^$/)
+        .transform((v) => (v ? "@" + v.replace(/^@/, "") : ""))
+        .optional(),
+      tags: z
+        .array(z.string().trim().min(1).max(40))
+        .max(5)
+        .refine(
+          (tags) =>
+            new Set(tags.map((t) => t.toLowerCase())).size === tags.length,
+        )
+        .optional(),
     })
     .parse(req.body);
   const {
     rows: [user],
   } = await db.query(
-    `UPDATE users SET name=$1,city=$2,destination=$3,photo=$4,notifications=$5 WHERE id=$6 RETURNING ${publicFields}`,
-    [name, city, destination, photo, notifications, req.user.id],
+    `UPDATE users SET name=$1,city=$2,destination=$3,photo=$4,notifications=$5,nickname=CASE WHEN $7::text IS NULL THEN nickname ELSE nullif($7,'') END,tags=coalesce($8::text[],tags) WHERE id=$6 RETURNING ${publicFields}`,
+    [
+      name,
+      city,
+      destination,
+      photo,
+      notifications,
+      req.user.id,
+      nickname,
+      tags,
+    ],
   );
   res.json(user);
 });
@@ -146,9 +191,10 @@ const accountLimit = rateLimit({
   message: { error: "Aguarde 15 minutos para tentar de novo." },
 });
 auth.patch("/password", requireUser, accountLimit, async (req, res) => {
-  const { currentPassword, password } = z
+  const { currentPassword, password, code } = z
     .strictObject({
       currentPassword: credentials.shape.password,
+      code: z.string().max(40).optional(),
       password: credentials.shape.password,
     })
     .parse(req.body);
@@ -164,11 +210,12 @@ auth.patch("/password", requireUser, accountLimit, async (req, res) => {
       [req.user.id],
     );
     if (!(await matches(currentPassword, user?.password_hash))) return false;
+    if (!(await secondFactor(client, req.user.id, code))) return false;
     await setPassword(client, req.user.id, await encodePassword(password));
     return true;
   });
   if (!changed)
-    return res.status(403).json({ error: "Senha atual incorreta." });
+    return res.status(403).json({ error: "Senha atual ou código incorreto." });
   res.clearCookie("session", cookie).sendStatus(204);
 });
 
@@ -265,9 +312,10 @@ auth.post("/google", throttle, async (req, res) => {
 });
 
 auth.delete("/me", requireUser, accountLimit, async (req, res) => {
-  const { password, credential, transfers } = z
+  const { password, credential, transfers, code } = z
     .strictObject({
       confirmation: z.literal("EXCLUIR"),
+      code: z.string().max(40).optional(),
       password: credentials.shape.password.optional(),
       credential: z.string().min(1).max(12000).optional(),
       transfers: z.record(z.uuid(), z.uuid()).default({}),
@@ -285,7 +333,7 @@ auth.delete("/me", requireUser, accountLimit, async (req, res) => {
     const valid = user.password_hash
       ? password && (await matches(password, user.password_hash))
       : google?.sub === user.google_sub;
-    if (!valid) return 403;
+    if (!valid || !(await secondFactor(client, user.id, code))) return 403;
     return (await deleteAccount(client, user.id, transfers)) ? 204 : 409;
   });
   if (status === 409)
@@ -298,3 +346,5 @@ auth.delete("/me", requireUser, accountLimit, async (req, res) => {
       .json({ error: "Não foi possível confirmar sua identidade." });
   res.clearCookie("session", cookie).sendStatus(204);
 });
+
+auth.use(requireUser, accountSecurity(matches));

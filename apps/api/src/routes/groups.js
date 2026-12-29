@@ -53,7 +53,7 @@ groups.get("/", async (req, res) => {
  SELECT g.id,g.name,g.city,CASE WHEN g.owner_id=$1 THEN 'owner' WHEN me.is_admin THEN 'admin' ELSE 'member' END AS role,
  CASE WHEN g.owner_id=$1 OR me.is_admin THEN g.invite_code END AS "inviteCode",
  count(*)::int AS members,
- json_agg(json_build_object('id',u.id,'name',u.name,'photo',u.photo,
+ json_agg(json_build_object('id',u.id,'name',u.name,'photo',u.photo,'nickname',u.nickname,'tags',u.tags,
  'role',CASE WHEN g.owner_id=u.id THEN 'owner' WHEN m.is_admin THEN 'admin' ELSE 'member' END,'applications',stats.total,'responses',stats.responses)
  ORDER BY stats.responses DESC,u.name) AS people
  FROM groups g JOIN members me ON me.group_id=g.id AND me.user_id=$1 JOIN members m ON m.group_id=g.id JOIN users u ON m.user_id=u.id

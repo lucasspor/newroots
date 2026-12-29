@@ -19,3 +19,17 @@ export function recoveryMailer() {
     });
   };
 }
+
+export async function sendVerification(to, code) {
+  const { transport, from } = mailConfig();
+  if (!transport) throw Error("SMTP indisponível");
+  await nodemailer.createTransport(transport).sendMail({
+    from,
+    to,
+    subject: "Confirme seu e-mail no Newroots",
+    text:
+      "Seu código de confirmação é " +
+      code +
+      ". Ele expira em 10 minutos. Se não solicitou, ignore esta mensagem.",
+  });
+}
