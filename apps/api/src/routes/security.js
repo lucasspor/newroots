@@ -3,6 +3,7 @@ import { z } from "zod";
 import { randomBytes, randomInt } from "node:crypto";
 import { rateLimit } from "express-rate-limit";
 import { db, transaction } from "../db/db.js";
+import { mailConfig } from "../authConfig.js";
 import { sendVerification } from "../mail.js";
 import {
   securityEvent,
@@ -36,7 +37,12 @@ export function accountSecurity(matches) {
       `SELECT event, occurred_at AS date FROM security_events WHERE user_id=$1 ORDER BY id DESC LIMIT 12`,
       [req.user.id],
     );
-    res.json({ sessions, events, available: keyReady() });
+    res.json({
+      sessions,
+      events,
+      available: keyReady(),
+      emailAvailable: !!mailConfig().transport,
+    });
   });
   router.delete("/sessions/:id", async (req, res) => {
     const { rowCount } = await db.query(
@@ -71,12 +77,10 @@ export function accountSecurity(matches) {
           "DELETE FROM challenges WHERE user_id=$1 AND purpose='email' AND value=$2",
           [req.user.id, hash],
         );
-        return res
-          .status(503)
-          .json({
-            error:
-              "Não foi possível enviar o código. Confira a configuração de e-mail.",
-          });
+        return res.status(503).json({
+          error:
+            "Não foi possível enviar o código. Confira a configuração de e-mail.",
+        });
       }
       res.sendStatus(204);
     },

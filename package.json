@@ -15,7 +15,21 @@
     "db:migrate": "npm run db:migrate -w @newroots/api",
     "test:api": "npm test -w @newroots/api",
     "test": "npm run test:api && node --test \"apps/web/test/*.test.js\"",
-    "auth:check": "node --env-file-if-exists=.env apps/api/src/checkAuth.js"
+    "auth:check": "node --env-file-if-exists=.env apps/api/src/checkAuth.js",
+    "local": "node scripts/local.js",
+    "setup:local": "node scripts/setup-local.js",
+    "mail:test": "node --env-file=.env apps/api/src/testMail.js",
+    "ops:backup": "node --env-file=.env scripts/ops.js backup",
+    "ops:check": "node --env-file=.env scripts/ops.js health",
+    "totp:rotate": "node --env-file=.env apps/api/src/rotateTotp.js",
+    "production:setup": "node scripts/production.js setup",
+    "production:check": "node scripts/production.js check",
+    "production": "node scripts/production.js start",
+    "production:drill": "node scripts/production.js drill",
+    "production:backup": "node scripts/production.js backup",
+    "production:health": "node scripts/production.js health",
+    "production:mail": "node scripts/production.js mail",
+    "production:rotate": "node scripts/production.js rotate"
   },
   "devDependencies": {
     "prettier": "^3.10.3"

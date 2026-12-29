@@ -1,0 +1,68 @@
+name: newroots-production
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: newroots
+      POSTGRES_DB: newroots
+      POSTGRES_PASSWORD_FILE: /run/secrets/database
+    volumes:
+      - ${SECRETS_DIR:?}/database:/run/secrets/database:ro
+      - type: bind
+        source: ${PG_DATA_DIR:?}
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U newroots -d newroots"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  api:
+    image: node:24-alpine
+    restart: unless-stopped
+    network_mode: host
+    user: "${RUN_UID:?}:${RUN_GID:?}"
+    working_dir: /app
+    command: ["node", "apps/api/src/serve.js"]
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ${SECRETS_DIR:?}/api:/run/secrets/api:ro
+      - ./apps/api/src:/app/apps/api/src:ro
+      - ./apps/web/dist:/app/apps/web/dist:ro
+      - ./packages/contracts:/app/packages/contracts:ro
+      - ./node_modules:/app/node_modules:ro
+      - ./package.json:/app/package.json:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3001/api/health',{headers:{'X-Forwarded-Proto':'https'}}).then(r=>process.exit(r.ok?0:1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  proxy:
+    image: caddy:2-alpine
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      NEWROOTS_DOMAIN: ${NEWROOTS_DOMAIN:?}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on:
+      api:
+        condition: service_healthy
+volumes:
+  certificates:

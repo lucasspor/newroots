@@ -1,14 +1,15 @@
-# Newroots — Funcionalidades pendentes
+# Newroots — Validações externas pendentes
 
-## Autenticação e conta
+O [teste local](docs/conta.md) funciona com Mailpit e senha. A [publicação](docs/producao.md) tem configuração separada. Esta lista cobre apenas o que depende de serviços ou decisões externas.
 
-- [ ] Configurar o SMTP de produção e confirmar a entrega do link de recuperação em uma caixa real.
-- [ ] Configurar o ID do Google e validar cadastro, login e exclusão com o provedor real.
+## Contas reais
 
-## Preparação para produção
+- [ ] Autorizar a origem no Google Cloud e validar cadastro, reentrada e exclusão com uma conta de teste.
+- [ ] Verificar remetente e domínio no provedor SMTP. Confirmar entrega, recuperação, expiração e uso único em uma caixa real.
 
-- [ ] Configurar domínio, certificado HTTPS, proxy confiável e criptografia do volume PostgreSQL. Validar tudo no ambiente publicado.
-- [ ] Armazenar TOTP_KEY e a chave dos backups em cofre de segredos separado dos dados. Testar recuperação e rotação antes da abertura.
-- [ ] Agendar backups criptografados, cópia externa, descarte automático e testes periódicos de restauração.
-- [ ] Definir responsável, canal de privacidade e contato para incidentes. Validar bases legais, retenção, contratos e transferências internacionais. Atualizar os textos de teste.
-- [ ] Ativar alertas operacionais, simular resposta a incidentes e revisar permissões de produção.
+## Antes da abertura ao público
+
+- [ ] Provisionar servidor Linux, DNS, portas públicas, disco criptografado, cofre e armazenamento externo. Conferir certificado público e permissões com os serviços implantados.
+- [ ] Definir responsável e contato de privacidade, aprovar bases legais, contratos, transferências, prazos de retenção e textos legais com os responsáveis.
+- [ ] Confirmar os agendamentos após reiniciar o servidor. Validar restauração e rotação com as chaves do cofre em ambiente isolado.
+- [ ] Confirmar recebimento do alerta e ensaiar a resposta a incidentes com a equipe responsável.

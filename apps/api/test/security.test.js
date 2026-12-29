@@ -146,3 +146,46 @@ test("segundo fator, ativação, login e recuperação de uso único", async () 
   assert.equal((await b("GET", "/auth/me")).twoFactor, false);
   await a("GET", "/auth/me", undefined, 401);
 });
+
+test("rotação TOTP simula, reverte erro e preserva o autenticador", async (t) => {
+  const { transaction } = await import("../src/db/db.js");
+  const { rotateTotp, enrollment, checkStep } =
+    await import("../src/security.js");
+  const current = process.env.TOTP_KEY;
+  t.after(() => {
+    process.env.TOTP_KEY = current;
+  });
+  const next = randomBytes(32).toString("hex");
+  const call = client();
+  await register(call, "rotate");
+  const {
+    rows: [{ id }],
+  } = await db.query("SELECT id FROM users WHERE email='rotate@example.org'");
+  const { secret, encrypted } = enrollment(id);
+  const read = async () =>
+    (await db.query("SELECT totp_secret FROM users WHERE id=$1", [id])).rows[0]
+      .totp_secret;
+  await db.query("UPDATE users SET totp_secret=$1 WHERE id=$2", [
+    encrypted,
+    id,
+  ]);
+  await transaction((c) => rotateTotp(c, next));
+  assert.equal(await read(), encrypted);
+  await assert.rejects(transaction((c) => rotateTotp(c, current, true)));
+  await assert.rejects(
+    transaction(async (c) => {
+      await rotateTotp(c, next, true);
+      throw Error("rollback");
+    }),
+    /rollback/,
+  );
+  assert.equal(await read(), encrypted);
+  await transaction((c) => rotateTotp(c, next, true));
+  process.env.TOTP_KEY = next;
+  const rotated = await read();
+  assert.notEqual(rotated, encrypted);
+  assert.notEqual(
+    checkStep(id, rotated, new TOTP({ secret }).generate()),
+    null,
+  );
+});

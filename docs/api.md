@@ -14,9 +14,11 @@ npm run api
 
 O PostgreSQL 16 usa a porta local 5433 e o volume pgdata. O comando `docker compose down` preserva o volume. Para usar um PostgreSQL já existente, aponte DATABASE_URL para um banco dedicado e pule o Docker. As migrações SQL numeradas em `apps/api/src/db/migrations` são aplicadas uma única vez em ordem alfabética.
 
-Em outro terminal, rode `npm run dev`. O Vite encaminha /api para http://127.0.0.1:3001. Se mudar PORT, ajuste também `apps/web/vite.config.js`. As páginas React usam o cookie de sessão da API. Os dados de demonstração antigos não são importados. Para validar as rotas, use `npm run test:api` no banco de desenvolvimento. Os testes criam e removem um esquema exclusivo.
+Em outro terminal, rode `npm run dev`. O Vite encaminha /api para http://127.0.0.1:3001. Se mudar PORT ou APP_URL, reinicie a API e o Vite. A configuração do proxy usa PORT automaticamente. As páginas React usam o cookie de sessão da API. Os dados de demonstração antigos não são importados. Para validar as rotas, use `npm run test:api` no banco de desenvolvimento. Os testes criam e removem um esquema exclusivo.
 
 ## Rotas
+
+`GET /api/public/contact` devolve apenas o nome do controlador e o e-mail público quando ambos estão configurados. `GET /api/health` verifica a conexão com a tabela de usuários.
 
 Use o prefixo `/api`. Envie JSON com `Content-Type: application/json` nas escritas, inclusive `{}` ao sair ou excluir. Cadastro e login enviam um cookie HttpOnly de sessão, válido até o navegador encerrar a sessão ou por no máximo sete dias. Para produção, use HTTPS, NODE_ENV=production e encaminhe /api na mesma origem antes das rotas da SPA.
 

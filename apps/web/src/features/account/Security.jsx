@@ -10,10 +10,17 @@ export function CodeField() {
     </label>
   );
 }
-function Verification({ user, refresh }) {
+function Verification({ user, refresh, available }) {
   const { pending, message, run, setMessage } = useAction();
   const [sent, setSent] = useState(false);
   if (user.verified) return <p>✓ E-mail confirmado</p>;
+  if (available === false)
+    return (
+      <p>
+        Confirmação de e-mail indisponível. O serviço de envio ainda precisa ser
+        configurado.
+      </p>
+    );
   return (
     <section className="account-settings">
       <strong>E-mail não confirmado</strong>
@@ -173,7 +180,11 @@ export function Security({ user }) {
   const { sessions = [], events = [], available } = query.data || {};
   return (
     <div className="security-panel">
-      <Verification user={user} refresh={refresh} />
+      <Verification
+        user={user}
+        refresh={refresh}
+        available={query.data?.emailAvailable}
+      />
       {query.isError ? (
         <button className="outline-action" onClick={() => query.refetch()}>
           Recarregar segurança

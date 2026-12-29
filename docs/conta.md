@@ -1,12 +1,14 @@
 # Acesso e conta do Newroots
 
-Execute `npm ci` e `npm run db:migrate` na raiz com o PostgreSQL configurado. Reinicie `npm run api` após editar o arquivo local `.env`. O frontend usa `npm run dev`. Copie apenas os campos necessários do [modelo com campos vazios](../.env-example). Não publique chaves nem use o prefixo VITE_ para dados privados.
+Na raiz, com Node.js 24 e Docker Compose v2, rode `npm ci` e `npm run setup:local`. O arquivo `.env` é criado somente se estiver ausente. Preserve as senhas do banco e a chave TOTP existente. A lista completa de variáveis está no [modelo sem chaves](../.env-example). Evite o prefixo VITE_ para dados privados.
+
+Use `npm run local` para iniciar os serviços e reinicie o comando após editar o arquivo. Para testar sem provedores externos, use o login por senha e a caixa local do Mailpit. Para testar o Google, preencha somente `GOOGLE_CLIENT_ID` e confira a origem. Para entrega real, preencha `SMTP_USER`, `BREVO_SMTP_KEY` e `MAIL_FROM` para usar a Brevo.
 
 ## Conferir a configuração
 
 Na raiz do projeto, rode `npm run auth:check`. O comando informa os nomes dos campos ausentes ou inválidos sem imprimir credenciais. A checagem do Google valida o formato do ID. A autorização da origem e a identidade só podem ser confirmadas no login real.
 
-Use `npm run auth:check -- --smtp` para testar a conexão com o servidor configurado, incluindo autenticação quando exigida, sem enviar mensagem. O comando retorna código 1 se um dos dois serviços estiver incompleto. O login por senha continua disponível. A tela de recuperação verifica a configuração antes de pedir o e-mail. Em caso de reenvio, aguarde um minuto e use o link mais recente.
+Use `npm run auth:check -- --smtp` para testar a conexão com o servidor configurado, incluindo autenticação quando exigida, sem enviar mensagem. O comando retorna código 1 se faltar configuração do Google, do SMTP ou da chave TOTP. O login por senha continua disponível. A tela de recuperação verifica a configuração antes de pedir o e-mail. Em caso de reenvio, aguarde um minuto e use o link mais recente.
 
 ## Senha e exclusão
 
@@ -19,7 +21,7 @@ Para excluir, digite EXCLUIR e confirme sua senha ou sua identidade Google. Se v
 Use `docker compose --profile mail up -d mailpit` e configure no .env local:
 
 ```dotenv
-APP_URL=http://localhost:5173
+APP_URL=http://localhost:3000
 SMTP_HOST=127.0.0.1
 SMTP_PORT=1025
 SMTP_USER=
@@ -27,14 +29,16 @@ SMTP_PASS=
 MAIL_FROM=newroots@example.org
 ```
 
-Use a origem real do Vite em APP_URL. Abra [Mailpit](http://127.0.0.1:8025) no mesmo computador para ler a mensagem solicitada em **Esqueceu a senha?**. Use apenas contas fictícias. Não exponha essa caixa de testes à internet. Pare com `docker compose --profile mail stop mailpit`.
+Para voltar ao Mailpit, limpe também `BREVO_SMTP_KEY`. Use a origem real do Vite em APP_URL. Abra [Mailpit](http://127.0.0.1:8025) no mesmo computador para ler a mensagem solicitada em **Esqueceu a senha?**. Use apenas contas fictícias. Não exponha essa caixa de testes à internet. Pare com `docker compose --profile mail stop mailpit`.
 
 ## Entregar e-mails reais
 
 1. Crie uma conta em um serviço SMTP, por exemplo [Brevo](https://www.brevo.com/pt/). Em **Configurações → SMTP & API → SMTP**, copie o login e selecione **Gerar uma nova chave SMTP**. [Guia da Brevo](https://help.brevo.com/hc/pt/articles/7959631848850-Criar-e-gerenciar-suas-chaves-SMTP). Verifique o remetente e autentique o domínio conforme solicitado pelo serviço.
-2. Para Brevo, use SMTP_HOST=smtp-relay.brevo.com, SMTP_PORT=587 e os valores de login SMTP e chave SMTP nos campos SMTP_USER e SMTP_PASS. Use o remetente verificado em MAIL_FROM. Desative o rastreamento de cliques para preservar o link de uso único.
+2. Para Brevo, coloque o login SMTP em `SMTP_USER`, a chave SMTP em `BREVO_SMTP_KEY` e o endereço verificado em `MAIL_FROM`. A chave Brevo seleciona automaticamente smtp-relay.brevo.com na porta 587 com STARTTLS e tem prioridade sobre os campos genéricos. Para outro provedor, deixe `BREVO_SMTP_KEY` vazio e preencha SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS e MAIL_FROM. Desative o rastreamento de cliques para preservar o link de uso único.
 3. Em produção defina NODE_ENV=production e APP_URL com a origem HTTPS pública do frontend. Encaminhe /api ao Express na mesma origem.
 4. Teste com uma caixa de e-mail sob seu controle. O link expira em 30 minutos. Pedidos repetidos em menos de um minuto não geram outro envio. A resposta genérica não garante entrega. Confira os registros do provedor.
+
+Para enviar uma única mensagem de teste, preencha `SMTP_TEST_TO` com seu próprio endereço e execute `npm run mail:test`. O comando usa a configuração SMTP atual e dispensa cadastro de uma conta. A aceitação pelo servidor indica que a mensagem foi recebida pelo provedor. Confirme a chegada na caixa de entrada. Esse campo pode ficar vazio no uso normal.
 
 ## Google
 

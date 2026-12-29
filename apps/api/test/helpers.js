@@ -1,8 +1,23 @@
 import { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 
+Object.assign(process.env, {
+  NODE_ENV: "test",
+  APP_URL: "http://localhost:3000",
+  GOOGLE_CLIENT_ID: "",
+  SMTP_HOST: "",
+  SMTP_PORT: "1025",
+  BREVO_SMTP_KEY: "",
+  SMTP_USER: "",
+  SMTP_PASS: "",
+  MAIL_FROM: "",
+  TOTP_KEY: randomBytes(32).toString("hex"),
+  DATA_CONTROLLER: "",
+  PRIVACY_EMAIL: "",
+  ALERT_EMAIL: "",
+});
 const schema = "test_" + randomUUID().replaceAll("-", "");
 const url = new URL(process.env.DATABASE_URL);
 url.searchParams.set("options", "-c search_path=" + schema);

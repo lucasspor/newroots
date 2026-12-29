@@ -4,6 +4,8 @@
 
 Protótipo web em React e Vite para acompanhar carreira, candidaturas, grupos e planos de mudança.
 
+Para testar com provedores reais no ambiente local, preencha apenas `GOOGLE_CLIENT_ID`, `SMTP_USER`, `BREVO_SMTP_KEY` e `MAIL_FROM` no `.env` da raiz e reinicie `npm run local`. O [guia de produção](docs/producao.md) usa um arquivo separado em servidor Linux.
+
 ## Estrutura do monorepo
 
 Os pacotes usam npm workspaces e compartilham um único `package-lock.json`.
@@ -19,11 +21,13 @@ Os pacotes usam npm workspaces e compartilham um único `package-lock.json`.
 
 ## Executar no computador
 
-Use Node.js 24 e rode `npm ci` na raiz. Para o banco e a API, siga o [guia de configuração](docs/api.md). O arquivo local `.env` fica na raiz, junto de `compose.yaml`.
+Com Node.js 24 e Docker Compose v2, rode `npm ci` e depois `npm run local` na raiz. O comando prepara o PostgreSQL, aplica migrações e inicia a API e a interface. Em uma instalação nova, abra http://localhost:3000 e consulte as mensagens no [Mailpit](http://localhost:8025). Use Ctrl+C para encerrar a interface e a API. Os contêineres permanecem disponíveis. Para pará-los, use `docker compose --profile mail stop`.
+
+Para preencher as chaves antes do primeiro uso, rode `npm run setup:local`. Ambos os comandos preservam um `.env` existente. Confira o [guia de acesso](docs/conta.md) e reinicie o servidor após alterações. Para um banco diferente do Compose, siga o [guia da API](docs/api.md).
 
 | Comando na raiz | Ação |
 | --- | --- |
-| `npm run dev` | Inicia o frontend em http://localhost:5173 por padrão |
+| `npm run dev` | Inicia o frontend na porta de APP_URL local ou 5173 se ausente |
 | `npm run api` | Inicia a API em http://127.0.0.1:3001 |
 | `npm run db:migrate` | Aplica as migrações pendentes |
 | `npm test` | Executa os testes de integração com PostgreSQL e os testes de localização e indicadores |

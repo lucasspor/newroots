@@ -8,13 +8,14 @@ import { applications } from "./routes/applications.js";
 import { goals } from "./routes/goals.js";
 import { notifications } from "./routes/notifications.js";
 
+import { legalInfo, publicContact, appOrigin } from "./authConfig.js";
 import { securityHeaders } from "./headers.js";
 import { fileURLToPath } from "node:url";
 export const app = express();
 app.use(securityHeaders);
 if (process.env.NODE_ENV === "production") {
-  const origin = new URL(process.env.APP_URL);
-  if (origin.protocol !== "https:") throw Error("Configure APP_URL com HTTPS");
+  const origin = appOrigin();
+  if (!origin) throw Error("Configure APP_URL com HTTPS");
   app.set("trust proxy", "loopback");
   app.use((req, res, next) =>
     req.secure ? next() : res.status(400).json({ error: "HTTPS obrigatório." }),
@@ -30,8 +31,8 @@ app.use((req, res, next) => {
   res.set("Cache-Control", "no-store");
   const origins =
     process.env.NODE_ENV === "production"
-      ? [new URL(process.env.APP_URL).origin]
-      : [req.protocol + "://" + req.get("host"), process.env.APP_URL];
+      ? [appOrigin()]
+      : [req.protocol + "://" + req.get("host"), appOrigin()];
   if (
     !["GET", "HEAD"].includes(req.method) &&
     (!req.get("content-type")?.match(/^application\/json(?:;|$)/i) ||
@@ -42,6 +43,10 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.json({ limit: "64kb" }), cookieParser());
+app.get("/api/public/contact", (_req, res) => {
+  const legal = legalInfo();
+  res.json({ ...publicContact(), ...(legal ? { legal } : {}) });
+});
 app.get("/api/health", async (req, res) => {
   await db.query("SELECT 1 FROM users LIMIT 0");
   res.json({ status: "ok" });

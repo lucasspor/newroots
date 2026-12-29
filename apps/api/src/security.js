@@ -23,27 +23,62 @@ function key() {
 }
 export function enrollment(id) {
   const secret = new Secret({ size: 20 }).base32;
+  return { secret, encrypted: encryptSecret(id, secret, key()) };
+}
+function encryptSecret(id, secret, encryptionKey) {
   const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", key(), iv);
+  const cipher = createCipheriv("aes-256-gcm", encryptionKey, iv);
   cipher.setAAD(Buffer.from(id));
   const data = Buffer.concat([cipher.update(secret, "utf8"), cipher.final()]);
-  return {
-    secret,
-    encrypted: Buffer.concat([iv, cipher.getAuthTag(), data]).toString(
-      "base64",
-    ),
-  };
+  return Buffer.concat([iv, cipher.getAuthTag(), data]).toString("base64");
 }
-export function checkStep(id, encrypted, code) {
-  if (!/^\d{6}$/.test(code)) return null;
+function decryptSecret(id, encrypted, decryptionKey) {
   const buffer = Buffer.from(encrypted, "base64");
-  const cipher = createDecipheriv("aes-256-gcm", key(), buffer.subarray(0, 12));
+  const cipher = createDecipheriv(
+    "aes-256-gcm",
+    decryptionKey,
+    buffer.subarray(0, 12),
+  );
   cipher.setAuthTag(buffer.subarray(12, 28));
   cipher.setAAD(Buffer.from(id));
   const secret = Buffer.concat([
     cipher.update(buffer.subarray(28)),
     cipher.final(),
   ]).toString();
+  return secret;
+}
+
+export async function rotateTotp(client, next, apply = false) {
+  const current = key();
+  if (
+    !/^[0-9a-f]{64}$/i.test(next || "") ||
+    current.equals(Buffer.from(next, "hex"))
+  )
+    throw Error("TOTP_NEXT_KEY inválida");
+  const replacement = Buffer.from(next, "hex");
+  if (apply)
+    await client.query("LOCK TABLE users, challenges IN EXCLUSIVE MODE");
+  const { rows } = await client.query(
+    "SELECT id,totp_secret FROM users WHERE totp_secret IS NOT NULL",
+  );
+  for (const row of rows) {
+    const secret = decryptSecret(row.id, row.totp_secret, current);
+    const encrypted = encryptSecret(row.id, secret, replacement);
+    if (decryptSecret(row.id, encrypted, replacement) !== secret)
+      throw Error("Falha na verificação");
+    if (apply)
+      await client.query("UPDATE users SET totp_secret=$2 WHERE id=$1", [
+        row.id,
+        encrypted,
+      ]);
+  }
+  if (apply) await client.query("DELETE FROM challenges WHERE purpose='totp'");
+  return rows.length;
+}
+
+export function checkStep(id, encrypted, code) {
+  if (!/^\d{6}$/.test(code)) return null;
+  const secret = decryptSecret(id, encrypted, key());
   const otp = new TOTP({ secret, period: 30, digits: 6, algorithm: "SHA1" });
   const timestamp = Date.now();
   const delta = otp.validate({ token: code, timestamp, window: 1 });

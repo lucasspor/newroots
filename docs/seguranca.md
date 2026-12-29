@@ -62,3 +62,28 @@ O primeiro comando de backup produz um arquivo novo sem gravar o conteúdo em te
 3. Avalie alcance, categorias, impacto, risco ou dano relevante aos titulares. Documente a decisão de comunicar ou não.
 4. Quando exigido, o controlador deve comunicar ANPD e titulares. O prazo geral é de três dias úteis, sujeito a regras específicas. Consulte a [orientação vigente da ANPD](https://www.gov.br/anpd/pt-br/anpd/canais_atendimento/agente-de-tratamento/comunicado-de-incidente-de-seguranca-cis) e o responsável jurídico. Mantenha o registro formal do incidente separado dos logs operacionais.
 5. Corrija a causa, verifique integridade, teste a recuperação, reabra gradualmente e documente as melhorias e responsáveis.
+
+## Configuração operacional opcional
+
+O teste local de login e e-mail dispensa os campos desta seção. Em produção, guarde as credenciais em um cofre. Os textos legais continuam identificados como versão de teste. Preencha `DATA_CONTROLLER` e `PRIVACY_EMAIL` para mostrar o nome e o e-mail públicos em Termos e Privacidade. Não use o endereço privado de alertas como contato público sem autorização.
+
+- `npm run ops:check` consulta `APP_URL/api/health` e verifica a resposta da API e do PostgreSQL.
+- `npm run ops:backup` atende ao PostgreSQL do Compose deste projeto. Exige GnuPG, Bash e Docker. Configure `BACKUP_KEY_FILE` com o caminho absoluto de um arquivo privado de senha aleatória, gerada por exemplo com `openssl rand -hex 32` e protegida com modo 600. Use uma única linha. Mantenha a chave fora das pastas de backup.
+- Defina `BACKUP_DIR` e `BACKUP_COPY_DIR` como diretórios existentes, separados e fora do repositório. Monte o armazenamento externo no segundo caminho e confirme a montagem antes de executar. O script verifica o conteúdo da cópia e testa a restauração em um contêiner descartável a cada execução. O operador deve garantir que o segundo destino esteja em outro dispositivo.
+- Com `BACKUP_RETENTION_DAYS` vazio, nenhum arquivo é apagado. Um inteiro positivo ativa a remoção de arquivos antigos nas duas subpastas `newroots-verified`, somente para nomes gerados pela rotina e após a verificação da nova cópia. Mantenha cópias manuais fora dessas subpastas.
+- Os comandos retornam erro em caso de falha e tentam enviar um aviso para `ALERT_EMAIL` quando preenchido. Monitore também o código de saída no agendador, pois o próprio SMTP pode falhar. Cada execução com falha pode gerar uma mensagem.
+
+Exemplo para o crontab de um servidor Linux com Node e Docker no PATH. Ajuste os caminhos, a frequência, o usuário e o ponto de montagem. Instale apenas após testar os comandos e configurar o SMTP.
+
+```cron
+*/10 * * * * cd /srv/newroots && npm run ops:check
+15 3 * * * cd /srv/newroots && mountpoint -q /mnt/externo && flock -n /srv/newroots/.backup.lock npm run ops:backup
+```
+
+## Rotação da chave do segundo fator
+
+Antes da manutenção, guarde uma cópia restaurável do banco e a versão correspondente da chave em cofre separado. Preserve a chave anterior enquanto houver backups que dependam dela.
+
+1. Mantenha `TOTP_KEY` atual e gere outra chave aleatória de 32 bytes em hexadecimal para `TOTP_NEXT_KEY`. Execute `npm run totp:rotate` para simular a operação sem alterar o banco.
+2. Em uma janela de manutenção, pare todas as instâncias da API. Execute `npm run totp:rotate -- --apply` apenas se a simulação passou. A gravação ocorre em transação e invalida as inscrições TOTP ainda não confirmadas.
+3. Após sucesso, coloque o novo valor em `TOTP_KEY`, limpe `TOTP_NEXT_KEY` e reinicie as instâncias. Valide o login com o autenticador já cadastrado. Em caso de interrupção durante a confirmação da transação, confira qual chave abre os dados usando a simulação antes de reiniciar o serviço.
