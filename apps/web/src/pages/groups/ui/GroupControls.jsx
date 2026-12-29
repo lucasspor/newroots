@@ -61,12 +61,20 @@ export function Members({ group, navigate, write }) {
                 {person.name}
                 {user.id === person.id ? " (você)" : ""}
               </strong>
+              {person.nickname && <small>{person.nickname}</small>}
               <small>
                 {labels[person.role]} · {person.applications} vagas ·{" "}
                 {person.responses} respostas
               </small>
             </span>
           </div>
+          {!!person.tags?.length && (
+            <div className="chips">
+              {person.tags.map((tag) => (
+                <span key={tag}>{tag}</span>
+              ))}
+            </div>
+          )}
           {owner && person.id !== user.id && (
             <details>
               <summary>Gerenciar {person.name}</summary>

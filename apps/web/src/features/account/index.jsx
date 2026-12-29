@@ -1,3 +1,4 @@
+import { CodeField } from "./Security.jsx";
 import { GoogleLogin } from "./GoogleLogin.jsx";
 import React from "react";
 import { api, useAction } from "../../shared/api/index.js";
@@ -34,12 +35,12 @@ export function Account({ user, groups, onLogout }) {
   const { run, pending, message } = useAction();
   function change(event) {
     event.preventDefault();
-    const { currentPassword, password, repeat } = Object.fromEntries(
+    const { currentPassword, password, repeat, code } = Object.fromEntries(
       new FormData(event.currentTarget),
     );
     run(async () => {
       if (password !== repeat) throw Error("As senhas não coincidem.");
-      await api("/auth/password", "PATCH", { currentPassword, password });
+      await api("/auth/password", "PATCH", { currentPassword, password, code });
       onLogout();
     });
   }
@@ -61,6 +62,7 @@ export function Account({ user, groups, onLogout }) {
               />
             </label>
             <NewPassword />
+            {user.twoFactor && <CodeField />}
             <small>
               Você precisará entrar novamente em todos os dispositivos.
             </small>
@@ -86,10 +88,10 @@ function DeleteAccount({ user, groups, onLogout }) {
   }
   function submit(event) {
     event.preventDefault();
-    const { password, confirmation, ...transfers } = Object.fromEntries(
+    const { password, confirmation, code, ...transfers } = Object.fromEntries(
       new FormData(event.currentTarget),
     );
-    const body = { password, confirmation, transfers };
+    const body = { password, confirmation, code, transfers };
     if (user.hasPassword) run(() => remove(body));
     else setConfirmGoogle(body);
   }
@@ -140,6 +142,7 @@ function DeleteAccount({ user, groups, onLogout }) {
             />
           </label>
         )}
+        {user.twoFactor && <CodeField />}
         <label>
           Digite EXCLUIR para confirmar
           <input

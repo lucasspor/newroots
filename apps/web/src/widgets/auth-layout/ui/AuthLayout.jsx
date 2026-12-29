@@ -303,9 +303,13 @@ export function Footer() {
   return (
     <footer className="form-footer">
       <span>© 2025 Newroots</span>
-      <a href="#privacidade">Privacidade</a>
+      <a href="/privacidade.html" target="_blank" rel="noreferrer">
+        Privacidade
+      </a>
       <span className="footer-separator">·</span>
-      <a href="#ajuda">Precisa de ajuda?</a>
+      <a href="/termos.html" target="_blank" rel="noreferrer">
+        Termos de uso
+      </a>
     </footer>
   );
 }

@@ -124,8 +124,15 @@ export function SignupPage({ navigate, onAuth }) {
             <label className="terms-check">
               <input name="terms" type="checkbox" required />
               <span>
-                Concordo com os <a href="#termos">Termos de uso</a> e a{" "}
-                <a href="#privacidade">Política de privacidade</a>.
+                Concordo com os{" "}
+                <a href="/termos.html" target="_blank" rel="noreferrer">
+                  Termos de uso
+                </a>{" "}
+                e a{" "}
+                <a href="/privacidade.html" target="_blank" rel="noreferrer">
+                  Política de privacidade
+                </a>
+                .
               </span>
             </label>
             <div className="form-message" role="status" aria-live="polite">

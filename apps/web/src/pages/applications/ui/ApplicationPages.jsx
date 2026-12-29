@@ -185,29 +185,54 @@ export function ApplicationsPage({ applications, navigate }) {
   );
 }
 
-function Sharing({ groups, value, onChange }) {
+function Sharing({ groups, value, onChange, job }) {
   return (
-    <label className="full-field">
-      Compartilhar com
-      <select
-        name="groupId"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        <option value="">Somente eu</option>
-        {groups.map((g) => (
-          <option key={g.id} value={g.id}>
-            {g.name}
-          </option>
-        ))}
-      </select>
+    <div className="full-field sharing-options">
+      <label>
+        Compartilhar com
+        <select
+          name="groupId"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        >
+          <option value="">Somente eu</option>
+          {groups.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.name}
+            </option>
+          ))}
+        </select>
+      </label>
       {value && (
-        <small>
-          Todos no grupo poderão ver os detalhes, inclusive histórico de etapas,
-          endereço, coordenadas, entrevista e observações.
-        </small>
+        <div className="sharing-options" key={value}>
+          <small>
+            O grupo verá vaga, link, etapa, histórico, resposta (sim ou não),
+            cidade, região e bairro. Selecione o que mais deseja compartilhar.
+          </small>
+          {job?.groupId && job.groupId !== value ? (
+            <small>
+              Ao mudar de grupo, os dados extras ficam privados. Salve antes de
+              escolher novamente.
+            </small>
+          ) : (
+            Object.entries({
+              shareAddress: "Endereço e coordenadas",
+              shareInterview: "Data e hora da entrevista",
+              shareNotes: "Compartilhar anotações e observação da resposta",
+            }).map(([field, title]) => (
+              <label className="share-choice" key={field}>
+                <input
+                  type="checkbox"
+                  name={field}
+                  defaultChecked={job?.[field] || false}
+                />
+                {title}
+              </label>
+            ))
+          )}
+        </div>
       )}
-    </label>
+    </div>
   );
 }
 export function NewApplicationPage({ navigate, write, groups }) {
@@ -432,7 +457,12 @@ export function ApplicationDetailPage({
                 onEdit={() => setSaved(false)}
               />
               {mine && (
-                <Sharing groups={groups} value={groupId} onChange={setGroup} />
+                <Sharing
+                  job={application}
+                  groups={groups}
+                  value={groupId}
+                  onChange={setGroup}
+                />
               )}
               <label>
                 Estado do processo
@@ -461,41 +491,47 @@ export function ApplicationDetailPage({
                   <option value="sim">Sim</option>
                 </select>
               </label>
-              <label>
-                Data da entrevista
-                <input
-                  type="datetime-local"
-                  value={interviewDate}
-                  onChange={(event) => {
-                    setInterviewDate(event.target.value);
-                    setSaved(false);
-                  }}
-                />
-              </label>
-              <label className="full-field">
-                Observação da resposta
-                <textarea
-                  rows="3"
-                  value={responseNote}
-                  onChange={(event) => {
-                    setResponseNote(event.target.value);
-                    setSaved(false);
-                  }}
-                  placeholder="Ex.: recebeu retorno por e-mail, convite para entrevista..."
-                />
-              </label>
-              <label className="full-field">
-                Observações gerais
-                <textarea
-                  rows="3"
-                  value={notes}
-                  onChange={(event) => {
-                    setNotes(event.target.value);
-                    setSaved(false);
-                  }}
-                  placeholder="Adicione suas anotações"
-                />
-              </label>
+              {(mine || application.shareInterview) && (
+                <label>
+                  Data da entrevista
+                  <input
+                    type="datetime-local"
+                    value={interviewDate}
+                    onChange={(event) => {
+                      setInterviewDate(event.target.value);
+                      setSaved(false);
+                    }}
+                  />
+                </label>
+              )}
+              {(mine || application.shareNotes) && (
+                <>
+                  <label className="full-field">
+                    Observação da resposta
+                    <textarea
+                      rows="3"
+                      value={responseNote}
+                      onChange={(event) => {
+                        setResponseNote(event.target.value);
+                        setSaved(false);
+                      }}
+                      placeholder="Ex.: recebeu retorno por e-mail, convite para entrevista..."
+                    />
+                  </label>
+                  <label className="full-field">
+                    Observações gerais
+                    <textarea
+                      rows="3"
+                      value={notes}
+                      onChange={(event) => {
+                        setNotes(event.target.value);
+                        setSaved(false);
+                      }}
+                      placeholder="Adicione suas anotações"
+                    />
+                  </label>
+                </>
+              )}
             </fieldset>
             {mine && (
               <div className="form-actions">

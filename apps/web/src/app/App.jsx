@@ -176,14 +176,16 @@ function Workspace({ page, user, navigate, onLogout }) {
       return <ApplicationsPage navigate={navigate} applications={own} />;
     case "applicationNew":
       return <NewApplicationPage {...props} />;
-    case "applicationDetail":
+    case "applicationDetail": {
+      const job = applications.find((a) => a.id === id);
       return (
         <ApplicationDetailPage
-          key={id}
+          key={job?.ownerId === user.id ? id : JSON.stringify(job)}
           {...props}
-          application={applications.find((a) => a.id === id)}
+          application={job}
         />
       );
+    }
     case "groups":
       return (
         <GroupsPage

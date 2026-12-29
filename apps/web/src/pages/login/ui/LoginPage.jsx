@@ -15,6 +15,7 @@ const signupPath = "/criar-conta";
 export function LoginPage({ navigate, onAuth }) {
   const { message, setMessage, pending, run } = useAction();
 
+  const [second, setSecond] = useState(false);
   const [visible, setVisible] = useState(false);
   const submit = (event) => {
     event.preventDefault();
@@ -34,7 +35,13 @@ export function LoginPage({ navigate, onAuth }) {
       const data = new FormData(form);
       const body = { email: data.get("email"), password: data.get("password") };
       if (data.has("name")) body.name = data.get("name");
-      onAuth(await api("/auth/login", "POST", body));
+      if (second) body.code = data.get("code").trim();
+      try {
+        onAuth(await api("/auth/login", "POST", body));
+      } catch (error) {
+        if (error.status === 428) setSecond(true);
+        throw error;
+      }
     });
   };
   return (
@@ -91,6 +98,22 @@ export function LoginPage({ navigate, onAuth }) {
                 onClick={() => setVisible(!visible)}
               />
             </div>
+            {second && (
+              <>
+                <label htmlFor="signin-code">
+                  Código do autenticador ou de reserva
+                </label>
+                <div className="input-wrap">
+                  <input
+                    id="signin-code"
+                    name="code"
+                    autoFocus
+                    autoComplete="one-time-code"
+                    maxLength={20}
+                  />
+                </div>
+              </>
+            )}
             <div className="form-message" role="status" aria-live="polite">
               {message}
             </div>

@@ -78,71 +78,75 @@ export function LocationFields({ job = {}, editable = true, onEdit }) {
           placeholder="Ex.: Batel"
         />
       </label>
-      <label>
-        Endereço da vaga
-        <input
-          name="address"
-          defaultValue={job.address}
-          maxLength={200}
-          placeholder="Rua e número"
-          onChange={reset}
-          disabled={pending}
-        />
-      </label>
-      {editable && (
-        <div className="full-field address-lookup">
-          <small>
-            Ao buscar, você envia endereço, bairro, cidade e UF ao Photon (©
-            OpenStreetMap). Salvar sem buscar mantém a vaga sem ponto exato.
-          </small>
-          <button
-            type="button"
-            className="secondary-action"
-            aria-busy={pending}
-            onClick={search}
-            disabled={pending}
-          >
-            {pending ? "Buscando…" : "Localizar endereço"}
-          </button>
-          <small role="status">{message}</small>
-          {results.map(({ latitude, longitude, label }, index) => (
-            <button
-              type="button"
-              className="secondary-action"
-              key={index}
-              onClick={() => {
-                setPoint({ latitude, longitude });
-                setResults([]);
-                setMessage("Local selecionado · " + label);
-                onEdit?.();
-              }}
-            >
-              {label}
-            </button>
+      {(editable || job.shareAddress) && (
+        <>
+          <label>
+            Endereço da vaga
+            <input
+              name="address"
+              defaultValue={job.address}
+              maxLength={200}
+              placeholder="Rua e número"
+              onChange={reset}
+              disabled={pending}
+            />
+          </label>
+          {editable && (
+            <div className="full-field address-lookup">
+              <small>
+                Ao buscar, você envia endereço, bairro, cidade e UF ao Photon (©
+                OpenStreetMap). Salvar sem buscar mantém a vaga sem ponto exato.
+              </small>
+              <button
+                type="button"
+                className="secondary-action"
+                aria-busy={pending}
+                onClick={search}
+                disabled={pending}
+              >
+                {pending ? "Buscando…" : "Localizar endereço"}
+              </button>
+              <small role="status">{message}</small>
+              {results.map(({ latitude, longitude, label }, index) => (
+                <button
+                  type="button"
+                  className="secondary-action"
+                  key={index}
+                  onClick={() => {
+                    setPoint({ latitude, longitude });
+                    setResults([]);
+                    setMessage("Local selecionado · " + label);
+                    onEdit?.();
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+          {["latitude", "longitude"].map((key, i) => (
+            <label key={key}>
+              {i ? "Longitude" : "Latitude"}
+              <input
+                type="number"
+                step="any"
+                name={key}
+                placeholder={i ? "Ex.: -49.291" : "Ex.: -25.442"}
+                min={i ? -180 : -90}
+                max={i ? 180 : 90}
+                required={point[i ? "latitude" : "longitude"] !== ""}
+                value={point[key]}
+                onChange={(e) => {
+                  setPoint({ ...point, [key]: e.target.value });
+                  setResults([]);
+                  setMessage("");
+                }}
+                disabled={pending}
+              />
+            </label>
           ))}
-        </div>
+        </>
       )}
-      {["latitude", "longitude"].map((key, i) => (
-        <label key={key}>
-          {i ? "Longitude" : "Latitude"}
-          <input
-            type="number"
-            step="any"
-            name={key}
-            placeholder={i ? "Ex.: -49.291" : "Ex.: -25.442"}
-            min={i ? -180 : -90}
-            max={i ? 180 : 90}
-            required={point[i ? "latitude" : "longitude"] !== ""}
-            value={point[key]}
-            onChange={(e) => {
-              setPoint({ ...point, [key]: e.target.value });
-              setResults([]);
-              setMessage("");
-            }}
-            disabled={pending}
-          />
-        </label>
-      ))}
     </>
   );
 }
