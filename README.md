@@ -50,6 +50,14 @@ Após configurar o banco, mantenha `npm run api` e `npm run dev` em terminais se
 
 Para compartilhar, crie um grupo, copie o link ou o código do convite nos detalhes do grupo, envie a quem vai participar e selecione o grupo na candidatura. Os membros podem ler todos os campos compartilhados. Só o autor pode editar ou excluir.
 
+## Perfil e segurança
+
+Em **Perfil e configurações**, edite nome, foto, apelido e até cinco tags livres. Os grupos veem esses campos. O apelido opcional usa @ seguido de 3 a 24 letras sem acentos, números ou sublinhados. Cada tag pode ter até 40 caracteres.
+
+As candidaturas compartilhadas mantêm endereço exato, data de entrevista e observações privados por padrão. Você pode liberar cada categoria na edição. Ao mudar de grupo, as permissões extras são desativadas.
+
+O perfil oferece verificação do e-mail, autenticação por aplicativo para contas com senha, gerenciamento de sessões e download dos dados pessoais. Consulte o [guia de segurança e privacidade](docs/seguranca.md) antes de publicar.
+
 ## Metas e conquistas
 
 Em **Minha jornada**, defina metas pessoais. Em **Meus grupos**, abra um grupo para ver as metas coletivas. Responsáveis e administradores podem editar essas metas. As contagens pessoais incluem vagas privadas. As coletivas usam apenas as vagas atualmente compartilhadas naquele grupo.
@@ -76,7 +84,7 @@ O plano de mudança mostra a proporção de integrantes atuais com pelo menos um
 
 ## Mapa e localização
 
-Em uma candidatura, preencha cidade, UF e endereço e escolha **Localizar endereço**. Confira os resultados e selecione o local antes de salvar. Também é possível informar latitude e longitude manualmente. A busca envia somente os campos de localização ao Photon. O grupo escolhido vê o endereço e as coordenadas da vaga.
+Em uma candidatura, preencha cidade, UF e endereço e escolha **Localizar endereço**. Confira os resultados e selecione o local antes de salvar. Também é possível informar latitude e longitude manualmente. A busca envia somente os campos de localização ao Photon. O grupo só vê o endereço e as coordenadas quando você autoriza.
 
 Em **Início**, filtre por UF, cidade, região e bairro. Clique nos agrupamentos para separar os pontos e nos marcadores para abrir as vagas. Sem coordenadas, alguns bairros de Curitiba, São Paulo e Florianópolis têm um ponto aproximado. Vagas sem ponto entram nos totais por bairro e ficam fora dos cálculos.
 

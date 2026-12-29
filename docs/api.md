@@ -26,11 +26,19 @@ Use o prefixo `/api`. Envie JSON com `Content-Type: application/json` nas escrit
 | PUT | /goals | Define metric e target. Envie groupId para metas coletivas |
 | GET | /notifications | Avisos do usuário. Informe zone com o fuso IANA do dispositivo |
 | PATCH | /notifications/read | Marca de 1 a 100 ids visíveis como lidos, usando o mesmo parâmetro zone |
+| GET | /auth/security | Sessões ativas e eventos recentes da própria conta |
+| DELETE | /auth/sessions/:id | Encerra outra sessão da mesma conta |
+| POST | /auth/verification | Envia código de verificação ao e-mail da conta |
+| POST | /auth/verification/confirm | Confirma code de seis dígitos |
+| POST | /auth/totp/start | Exige password e fornece chave manual por dez minutos |
+| POST | /auth/totp/enable | Confirma password e code e gera códigos de reserva |
+| POST | /auth/totp/disable | Confirma password e code |
+| GET | /auth/export | Baixa os dados da conta em JSON |
 | GET | /health | Verifica conexão e tabela de usuários |
 | POST | /auth/register | name, email, password de 8 a 128 caracteres |
 | POST | /auth/login | email, password |
 | GET | /auth/me | Usuário atual |
-| PATCH | /auth/me | Envie name, city, destination, notifications (booleano) e photo (vazio ou JPEG em data URL de até 55.000 caracteres) |
+| PATCH | /auth/me | Envie name, city, destination, notifications (booleano) e photo (vazio ou JPEG em data URL de até 55.000 caracteres). Opcionais nickname e tags (até cinco textos de até 40 caracteres) |
 | PATCH | /auth/password | currentPassword e password. Encerra todas as sessões |
 | GET | /auth/recovery/config | Indica se o envio está configurado pelo campo enabled. Não testa a conexão. |
 | POST | /auth/forgot-password | email. Solicita um link de uso único |
@@ -57,7 +65,7 @@ Use o prefixo `/api`. Envie JSON com `Content-Type: application/json` nas escrit
 | PATCH | /applications/:id | Atualiza campos enviados pelo autor |
 | DELETE | /applications/:id | Exclusão pelo autor |
 
-Na criação, também são aceitos url HTTP ou HTTPS, neighborhood, region, notes, interviewDate e groupId. Cada candidatura pode ser compartilhada com um grupo por vez. O grupo vê todos os campos, inclusive observações e entrevista. Envie groupId nulo para tornar a candidatura privada. A entrevista usa o horário local informado, sem conversão de fuso. Envie null para removê-la.
+Na criação, também são aceitos url HTTP ou HTTPS, neighborhood, region, notes, interviewDate e groupId. Cada candidatura pode ser compartilhada com um grupo por vez. O grupo vê endereço e coordenadas somente com `shareAddress`, a data da entrevista com `shareInterview` e notas gerais e da resposta com `shareNotes`. São booleanos com valor inicial falso. A troca ou remoção do grupo revoga as três permissões. Envie groupId nulo para tornar a candidatura privada. A entrevista usa o horário local informado, sem conversão de fuso. Envie null para removê-la.
 
 O PATCH também aceita responseState (sim ou nao), responseNote e status (Candidatura enviada, Em análise, Entrevista marcada, Aprovado, Reprovado ou Desisti). A resposta é independente da etapa.
 
@@ -122,3 +130,5 @@ O histórico registra eventos a partir da migração 005 em páginas de 30. Não
 A migração 007 usa PostgreSQL 15 ou superior. Em `PUT /goals`, envie `metric` igual a `applications`, `responses`, `interviews` ou `approvals`. O campo `target` aceita um inteiro de 1 a 10000 ou `null` para remover a meta sem apagar a conquista. Apenas administradores e responsáveis podem alterar metas coletivas. A consulta devolve `current` para o total atual, `best` para a maior meta atingida e `earnedAt` para a data da conquista.
 
 A migração 008 cria avisos de compartilhamento para os integrantes com a preferência ativa no momento da ação, exceto o autor. A entrevista usa a data local já cadastrada e o fuso da consulta, com UTC como padrão. Por exemplo, use `GET /notifications?zone=America%2FSao_Paulo` e envie `{"ids":["<uuid>"]}` para `PATCH /notifications/read?zone=America%2FSao_Paulo`. A leitura é individual e persistente.
+
+Com segundo fator ativo, envie `code` no login com senha (428 se ausente), na alteração de senha e ao excluir a conta. O código pode ser TOTP ou de reserva. Veja o [guia de segurança](seguranca.md).
