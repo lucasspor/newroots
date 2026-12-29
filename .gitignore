@@ -4,3 +4,6 @@ dist/
 *.log
 !.env.example
 !/.env-example
+
+*.gpg
+*.dump
