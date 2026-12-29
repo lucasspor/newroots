@@ -1,1 +1,1 @@
-export { DestinationMap } from "./ui/DestinationMap.jsx";
+export { DestinationMap, SavedLocation } from "./ui/DestinationMap.jsx";

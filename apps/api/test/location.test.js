@@ -72,3 +72,56 @@ test("busca autenticada, restrita à cidade e com tratamento de falha", async (t
   failed = true;
   await a("POST", path, address, 503);
 });
+
+test("sugestões de cidade, bairro e rua completam os campos e preservam a precisão", async (t) => {
+  const a = client();
+  await register(a, "sugestao");
+  const real = fetch;
+  t.mock.method(globalThis, "fetch", (url, opts) => {
+    if (url.hostname !== "photon.komoot.io") return real(url, opts);
+    const type = url.searchParams.get("layer") || "street";
+    const feature = {
+      geometry: { type: "Point", coordinates: [-49.29, -25.44] },
+      properties: {
+        name: { city: "Curitiba", district: "Batel", street: "Rua Teste" }[
+          type
+        ],
+        type,
+        district: "Batel",
+        city: "Curitiba",
+        state: "Paraná",
+        countrycode: "BR",
+      },
+    };
+    return Response.json({ features: [feature, feature] });
+  });
+  for (const field of ["city", "neighborhood", "address"]) {
+    const matches = await a("POST", "/applications/locate", {
+      field,
+      address: "Cur",
+    });
+    assert.equal(matches.length, 1);
+    const hit = matches[0];
+    assert.equal(hit.uf, "PR");
+    assert.equal(hit.city, "Curitiba");
+    if (field !== "city") assert.equal(hit.neighborhood, "Batel");
+    assert.equal(hit.precision, field === "address" ? "street" : field);
+    const job = await a(
+      "POST",
+      "/applications",
+      {
+        role: "Dev",
+        company: "Exemplo",
+        city: hit.city,
+        latitude: hit.latitude,
+        longitude: hit.longitude,
+        pointPrecision: hit.precision,
+      },
+      201,
+    );
+    assert.equal(
+      (await a("GET", "/applications/" + job.id)).pointPrecision,
+      hit.precision,
+    );
+  }
+});

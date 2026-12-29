@@ -1,8 +1,4 @@
-export const mapLocations = {
-  Curitiba: [-25.43, -49.27],
-  "São Paulo": [-23.55, -46.63],
-  Florianópolis: [-27.59, -48.55],
-};
+import { findCity, normalizeLocation } from "../../../shared/lib/cities.js";
 
 const neighborhoodCenters = {
   Curitiba: {
@@ -19,16 +15,32 @@ const neighborhoodCenters = {
   Florianópolis: { Trindade: [-27.59, -48.523], Centro: [-27.596, -48.55] },
 };
 
-const legacyStates = { Curitiba: "PR", "São Paulo": "SP", Florianópolis: "SC" };
-
 export function mappedJobs(jobs) {
   return jobs.flatMap((job) => {
     if (Number.isFinite(job.latitude) && Number.isFinite(job.longitude))
-      return [{ ...job, point: [job.latitude, job.longitude] }];
-    const center = neighborhoodCenters[job.city]?.[job.neighborhood];
-    if (!Array.isArray(center) || (job.uf && job.uf !== legacyStates[job.city]))
-      return [];
-    return [{ ...job, point: center, approximate: true }];
+      return [
+        {
+          ...job,
+          approximate: Boolean(
+            job.pointPrecision && job.pointPrecision !== "point",
+          ),
+          point: [job.latitude, job.longitude],
+        },
+      ];
+    const city = findCity(job.city, job.uf);
+    if (!city) return [];
+    const district = Object.entries(neighborhoodCenters[city.city] || {}).find(
+      ([name]) =>
+        normalizeLocation(name) === normalizeLocation(job.neighborhood),
+    );
+    return [
+      {
+        ...job,
+        point: district?.[1] || [city.latitude, city.longitude],
+        pointPrecision: district ? "neighborhood" : "city",
+        approximate: true,
+      },
+    ];
   });
 }
 
@@ -49,15 +61,16 @@ export function formatDistance(km) {
 }
 
 // Each participant contributes the same total weight, independent of job count.
-export function rankAreas(jobs) {
+export function rankAreas(points) {
+  const jobs = points.filter((job) => job.pointPrecision !== "city");
   const counts = new Map(),
     areas = new Map();
   for (const job of jobs) {
     counts.set(job.ownerId, (counts.get(job.ownerId) || 0) + 1);
-    const label = [job.neighborhood || job.region, job.city, job.uf]
+    const label = [job.neighborhood, job.city, job.uf]
       .filter(Boolean)
       .join(" · ");
-    if (!job.neighborhood && !job.region) continue;
+    if (!job.neighborhood) continue;
     const points = areas.get(label) || [];
     points.push(job.point);
     areas.set(label, points);

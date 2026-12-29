@@ -1,3 +1,4 @@
+import { ThemePicker } from "../../../shared/ThemePicker.jsx";
 import React from "react";
 
 export function Brand({ navigate, mobile = false }) {
@@ -247,15 +248,18 @@ export function EyeButton({ visible, onClick }) {
 
 export function Footer() {
   return (
-    <footer className="form-footer">
-      <span>© 2025 Newroots</span>
-      <a href="/privacidade.html" target="_blank" rel="noreferrer">
-        Privacidade
-      </a>
-      <span className="footer-separator">·</span>
-      <a href="/termos.html" target="_blank" rel="noreferrer">
-        Termos de uso
-      </a>
-    </footer>
+    <>
+      <ThemePicker />
+      <footer className="form-footer">
+        <span>© 2025 Newroots</span>
+        <a href="/privacidade.html" target="_blank" rel="noreferrer">
+          Privacidade
+        </a>
+        <span className="footer-separator">·</span>
+        <a href="/termos.html" target="_blank" rel="noreferrer">
+          Termos de uso
+        </a>
+      </footer>
+    </>
   );
 }

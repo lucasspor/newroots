@@ -45,3 +45,50 @@
 .location-card .location-content {
   grid-template-columns: minmax(0, 1fr);
 }
+.geo-canvas .application-map-pin {
+  border: 3px solid white;
+  background: #18583c;
+  box-shadow:
+    0 0 0 2px #18583c,
+    0 4px 10px #102d2566;
+}
+.geo-canvas .application-map-pin::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 8px solid transparent;
+  border-top: 12px solid #18583c;
+}
+.geo-canvas .application-map-pin span {
+  font-size: 13px;
+  overflow: hidden;
+}
+.geo-canvas .application-map-pin img {
+  max-width: 100% !important;
+  object-fit: cover;
+}
+.geo-canvas .application-map-pin span[data-count]::after {
+  content: attr(data-count);
+  position: absolute;
+  top: -10px;
+  right: -12px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  border: 2px solid white;
+  background: #18583c;
+  color: white;
+  font-size: 12px;
+}
+
+.saved-location {
+  margin-top: 16px;
+}
+.saved-location .geo-canvas {
+  height: 210px;
+}

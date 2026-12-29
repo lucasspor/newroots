@@ -82,10 +82,8 @@
 .goals-panel small {
   margin-left: 6px;
 }
-@media (prefers-color-scheme: dark) {
-  .goals-panel {
-    --tint: #25372a;
-    --ink: #c1e0b8;
-    color: #e1ece0;
-  }
+:where(html[data-theme="dark"]) .goals-panel {
+  --tint: #25372a;
+  --ink: #c1e0b8;
+  color: #e1ece0;
 }

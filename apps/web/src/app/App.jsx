@@ -12,15 +12,23 @@ import { statusTone } from "../entities/application/index.js";
 import { LoginPage } from "../pages/login/index.js";
 import { SignupPage } from "../pages/sign-up/index.js";
 import { RecoveryPage } from "../pages/forgot-password/index.js";
-import { DashboardPage } from "../pages/dashboard/index.js";
-import {
-  ApplicationsPage,
-  NewApplicationPage,
-  ApplicationDetailPage,
-} from "../pages/applications/index.js";
 import { JourneyPage } from "../pages/journey/index.js";
 import { GroupsPage, GroupDetailPage } from "../pages/groups/index.js";
-import { SettingsPage } from "../pages/profile-settings/index.js";
+const SettingsPage = React.lazy(async () => ({
+  default: (await import("../pages/profile-settings/index.js")).SettingsPage,
+}));
+
+const DashboardPage = React.lazy(async () => ({
+  default: (await import("../pages/dashboard/index.js")).DashboardPage,
+}));
+function applicationPage(name) {
+  return React.lazy(async () => ({
+    default: (await import("../pages/applications/index.js"))[name],
+  }));
+}
+const ApplicationsPage = applicationPage("ApplicationsPage");
+const NewApplicationPage = applicationPage("NewApplicationPage");
+const ApplicationDetailPage = applicationPage("ApplicationDetailPage");
 
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchInterval: 60000 } },
@@ -28,7 +36,9 @@ const client = new QueryClient({
 export default function App() {
   return (
     <QueryClientProvider client={client}>
-      <Router />
+      <React.Suspense fallback={<Feedback />}>
+        <Router />
+      </React.Suspense>
     </QueryClientProvider>
   );
 }

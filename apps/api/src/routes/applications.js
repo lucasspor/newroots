@@ -19,6 +19,9 @@ const draft = location.extend({
   shareInterview: z.boolean().optional(),
   shareNotes: z.boolean().optional(),
   address: z.string().trim().max(200).optional(),
+  pointPrecision: z
+    .enum(["city", "neighborhood", "street", "point"])
+    .optional(),
   latitude: z.number().min(-90).max(90).nullable().optional(),
   longitude: z.number().min(-180).max(180).nullable().optional(),
   role: label,
@@ -58,6 +61,7 @@ const fields = `a.id,a."ownerId",a."groupId",a.company,a.role,a.city,a.uf,a.regi
  CASE WHEN a."ownerId"=$1 OR a."shareNotes" THEN a.notes ELSE '' END AS notes,
  CASE WHEN a."ownerId"=$1 OR a."shareNotes" THEN a."responseNote" ELSE '' END AS "responseNote",
  CASE WHEN a."ownerId"=$1 OR a."shareAddress" THEN a.address ELSE '' END AS address,
+ CASE WHEN a."ownerId"=$1 OR a."shareAddress" THEN a."pointPrecision" END AS "pointPrecision",
  CASE WHEN a."ownerId"=$1 OR a."shareAddress" THEN a.latitude END AS latitude,
  CASE WHEN a."ownerId"=$1 OR a."shareAddress" THEN a.longitude END AS longitude,
  CASE WHEN a."ownerId"=$1 OR a."shareInterview" THEN a."interviewDate" END AS "interviewDate"`;
@@ -108,14 +112,18 @@ applications.post(
   "/locate",
   rateLimit({
     windowMs: 60000,
-    limit: 12,
+    limit: 40,
     keyGenerator: (req) => req.user.id,
     message: { error: "Aguarde um minuto para buscar novamente." },
   }),
   async (req, res) => {
     const input = location
       .omit({ groupId: true, region: true })
-      .extend({ address: z.string().trim().min(1).max(200) })
+      .extend({
+        city: z.string().trim().max(160).optional(),
+        field: z.enum(["city", "neighborhood", "address"]).optional(),
+        address: z.string().trim().min(3).max(200),
+      })
       .parse(req.body);
     try {
       res.json(await locate(input));

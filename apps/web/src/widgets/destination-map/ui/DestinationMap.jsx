@@ -47,7 +47,7 @@ function Comparison({ jobs }) {
       </div>
       <output>
         {formatDistance(distance(a.point, b.point))} em linha reta
-        {a.approximate || b.approximate ? " · estimativa por bairro" : ""}
+        {a.approximate || b.approximate ? " · estimativa" : ""}
       </output>
     </div>
   );
@@ -60,54 +60,38 @@ export function DestinationMap({
   userId,
   destination,
 }) {
-  const [filters, setFilters] = useState({
-    city: destination || applications[0]?.city || "",
-  });
-  const fields = [
-    ["uf", "UF", "Todos os estados"],
-    ["city", "cidade", "Todas as cidades"],
-    ["region", "região", "Todas as regiões"],
-    ["neighborhood", "bairro", "Todos os bairros"],
-  ];
-  let cityApplications = applications;
-  const active = {};
-  const controls = fields.map(([key, title, all]) => {
-    const values = new Set(
-      cityApplications.map((job) => job[key]).filter(Boolean),
-    );
-    if (key === "city" && destination && !active.uf) values.add(destination);
-    const value = values.has(filters[key]) ? filters[key] : "";
-    const previous = { ...active };
-    if (value) {
-      active[key] = value;
-      cityApplications = cityApplications.filter((job) => job[key] === value);
-    }
-    return (
-      <select
-        key={key}
-        aria-label={"Filtrar por " + title}
-        value={value}
-        onChange={(e) => setFilters({ ...previous, [key]: e.target.value })}
-      >
-        <option value="">{all}</option>
-        {[...values]
-          .sort((a, b) => a.localeCompare(b, "pt-BR"))
-          .map((v) => (
-            <option key={v}>{v}</option>
-          ))}
-      </select>
-    );
-  });
+  const cities = [
+    ...new Set(applications.map((job) => job.city).filter(Boolean)),
+  ].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const [selection, setSelection] = useState(null);
+  const city =
+    selection === "" || cities.includes(selection)
+      ? selection
+      : cities.length === 1
+        ? cities[0]
+        : "";
+  const cityApplications = city
+    ? applications.filter((job) => job.city === city)
+    : applications;
+  const controls = (
+    <select
+      aria-label="Filtrar por cidade"
+      value={city}
+      onChange={(e) => setSelection(e.target.value)}
+    >
+      <option value="">Todas as cidades</option>
+      {cities.map((name) => (
+        <option key={name}>{name}</option>
+      ))}
+    </select>
+  );
   const jobs = mappedJobs(cityApplications);
   const areas = rankAreas(jobs);
+  const detailed = jobs.filter((job) => job.pointPrecision !== "city");
   const totals = new Map();
   for (const job of cityApplications) {
     if (!job.neighborhood) continue;
-    const name = [
-      job.neighborhood,
-      !active.city && job.city,
-      !active.uf && job.uf,
-    ]
+    const name = [job.neighborhood, !city && job.city, job.uf]
       .filter(Boolean)
       .join(" · ");
     totals.set(name, (totals.get(name) || 0) + 1);
@@ -129,7 +113,7 @@ export function DestinationMap({
         <React.Suspense fallback={<p>Carregando mapa…</p>}>
           <JobMap
             jobs={jobs}
-            city={active.city}
+            city={city || (!cities.length ? destination : "")}
             area={areas[0]}
             profilePhoto={profilePhoto}
             userId={userId}
@@ -143,20 +127,24 @@ export function DestinationMap({
           {jobs.some((j) => j.approximate) && (
             <small>
               {jobs.filter((j) => j.approximate).length} com localização
-              aproximada pelo centro do bairro.
+              aproximada por rua, bairro ou cidade.
+            </small>
+          )}
+          {detailed.length < jobs.length && (
+            <small>
+              Pins no centro da cidade ficam fora das comparações de distância.
             </small>
           )}
           {jobs.length < cityApplications.length && (
             <small>
-              Localize o endereço ou informe coordenadas nos detalhes das vagas
-              sem ponto.
+              Selecione a cidade com a UF nos detalhes das vagas sem pin.
             </small>
           )}
           {jobs.length > 1 && (
             <small>Toque nos números para abrir os grupos de vagas.</small>
           )}
         </div>
-        <Comparison jobs={jobs} />
+        <Comparison jobs={detailed} />
         <div className="geo-summary">
           <strong>Onde morar juntos?</strong>
           {areas.length ? (
@@ -170,15 +158,15 @@ export function DestinationMap({
               </ol>
               <small>
                 O círculo destaca a menor distância média em linha reta. Usamos
-                o centro das vagas de cada bairro ou região e damos o mesmo peso
-                a cada pessoa com pontos visíveis. A estimativa não considera
-                trânsito nem aluguel.
+                o centro das vagas de cada bairro e damos o mesmo peso a cada
+                pessoa com pontos visíveis. A estimativa não considera trânsito
+                nem aluguel.
               </small>
             </>
           ) : (
             <small>
-              Para comparar regiões, inclua pontos de pelo menos duas pessoas e
-              informe bairro ou região.
+              Para comparar bairros, informe o bairro e localize vagas de pelo
+              menos duas pessoas.
             </small>
           )}
         </div>
@@ -221,3 +209,38 @@ export function DestinationMap({
     </section>
   );
 }
+
+export const SavedLocation = React.memo(function SavedLocation({
+  job,
+  user,
+  preview = false,
+}) {
+  const jobs = mappedJobs([job]);
+  if (!jobs.length) return null;
+  const [pin] = jobs;
+  return (
+    <div className="saved-location geo-summary">
+      <strong>{preview ? "Prévia da localização" : "Localização salva"}</strong>
+      <React.Suspense fallback={<p>Carregando mapa…</p>}>
+        <JobMap jobs={jobs} userId={user.id} profilePhoto={user.photo} />
+      </React.Suspense>
+      <small>
+        {pin.pointPrecision === "city"
+          ? "Centro da cidade · aproximado"
+          : pin.pointPrecision === "neighborhood"
+            ? "Bairro · aproximado"
+            : pin.pointPrecision === "street"
+              ? "Rua · aproximado"
+              : "Endereço localizado"}
+        {" · "}
+        {[
+          ["point", "street"].includes(pin.pointPrecision) && pin.address,
+          pin.pointPrecision !== "city" && pin.neighborhood,
+          pin.city,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </small>
+    </div>
+  );
+});

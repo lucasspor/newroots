@@ -54,6 +54,8 @@ Para compartilhar, crie um grupo, copie o link ou o código do convite nos detal
 
 ## Perfil e segurança
 
+O seletor de tema oferece Automático, Claro ou Escuro. O modo automático acompanha o sistema e a preferência fica salva neste navegador.
+
 Em **Perfil e configurações**, edite nome, foto, apelido e até cinco tags livres. Os grupos veem esses campos. O nickname usa @ seguido de 3 a 24 letras sem acentos, números ou sublinhados. Cada tag pode ter até 40 caracteres.
 
 As candidaturas compartilhadas mantêm endereço exato, data de entrevista e observações privados por padrão. Você pode liberar cada categoria na edição. Ao mudar de grupo, as permissões extras são desativadas.
@@ -86,11 +88,11 @@ O plano de mudança mostra a proporção de integrantes atuais com pelo menos um
 
 ## Mapa e localização
 
-Em uma candidatura, preencha cidade, UF e endereço e escolha **Localizar endereço**. Confira os resultados e selecione o local antes de salvar. Também é possível informar latitude e longitude manualmente. A busca envia somente os campos de localização ao Photon. O grupo só vê o endereço e as coordenadas quando você autoriza.
+Informe **cidade**, **bairro** e **rua e número**. A busca local de cidades usa a [lista de municípios brasileiros](https://github.com/kelvins/municipios-brasileiros) ([licença](apps/web/public/municipios-LICENSE.txt)). Se houver cidades de mesmo nome, selecione a opção com a UF correta. Abra o campo de bairro para ver sugestões da cidade e depois o de rua para ver as opções desse bairro. O [catálogo local](docs/enderecos.md) cobre 2.465 municípios. Se não houver correspondência e você digitar pelo menos três caracteres, o aplicativo pode consultar o Photon. O grupo só vê o endereço e as coordenadas salvas quando você autoriza.
 
-Em **Início**, filtre por UF, cidade, região e bairro. Clique nos agrupamentos para separar os pontos e nos marcadores para abrir as vagas. Sem coordenadas, alguns bairros de Curitiba, São Paulo e Florianópolis têm um ponto aproximado. Vagas sem ponto entram nos totais por bairro e ficam fora dos cálculos.
+Selecione uma sugestão para confirmar o ponto. Ao salvar um endereço digitado, o Newroots tenta localizar uma correspondência única. Se não conseguir, mostra um pin aproximado no bairro conhecido ou no centro do município identificado. Confira o mapa nos detalhes da candidatura. Em **Início**, filtre por cidade, clique nos agrupamentos para separar os pontos e nos marcadores para abrir as vagas.
 
-A comparação usa distância em linha reta. Com vagas de pelo menos duas pessoas, o painel avalia os centros dos pontos de cada bairro ou região informado. Ele calcula a distância média até as vagas de cada pessoa, dá peso igual a cada pessoa e destaca até três áreas. O cálculo inclui vagas próprias e compartilhadas visíveis pelos filtros. Trânsito, transporte público e aluguel ficam fora da estimativa.
+A comparação de distâncias em linha reta exclui vagas sem ponto e pins no centro do município. Com vagas de pelo menos duas pessoas, o painel avalia os centros dos pontos de cada bairro informado. Ele calcula a distância média até as vagas de cada pessoa, dá peso igual a cada pessoa e destaca até três áreas. O cálculo inclui vagas próprias e compartilhadas visíveis pelos filtros. Trânsito, transporte público e aluguel ficam fora da estimativa.
 
 Os serviços públicos [Photon](https://github.com/komoot/photon) e [OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/) dispensam chave para o protótipo. A disponibilidade e a cobertura variam. Confira as condições de uso antes de aumentar o volume de consultas.
 

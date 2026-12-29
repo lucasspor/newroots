@@ -102,7 +102,7 @@ console.log(await api("/applications?" + filtros))
 
 Os filtros são cumulativos e usam igualdade exata. Use `GET /applications?uf=SP` para restringir por estado. A migração 006 adiciona `uf` (sigla brasileira em maiúsculas ou vazio), `address` (até 200 caracteres), `latitude` e `longitude`. Envie as duas coordenadas juntas em graus decimais ou ambas nulas. Alterar endereço, bairro, cidade ou UF sem enviar coordenadas limpa o ponto antigo.
 
-A rota autenticada `POST /applications/locate` recebe `address` e `city` obrigatórios e aceita `uf` e `neighborhood`. Consulta o Photon e devolve uma lista de candidatos com `label`, `latitude` e `longitude` na cidade indicada. A lista pode vir vazia. Confirme a escolha e envie o par de coordenadas ao criar ou editar a candidatura. O serviço retorna 429 acima de 12 buscas por usuário por minuto e 503 se a consulta externa falhar.
+A rota autenticada `POST /applications/locate` recebe `address` com pelo menos três caracteres, `field` (city, neighborhood ou address) e filtros opcionais city, uf e neighborhood. Retorna sugestões do Photon com rótulo, campos de endereço, coordenadas e precision. Envie o par de coordenadas e a precisão selecionada em `pointPrecision` (city, neighborhood, street ou point) na criação ou edição. A migração 011 adiciona esse campo. O serviço retorna 429 acima de 40 buscas por usuário por minuto e 503 em falha externa.
 
 ## Histórico de etapas
 

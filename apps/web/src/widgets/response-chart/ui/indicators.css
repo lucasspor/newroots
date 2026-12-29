@@ -85,12 +85,10 @@
   margin-top: 0;
   font-size: 12px;
 }
-@media (prefers-color-scheme: dark) {
-  .indicators {
-    --accent: #b3dfb2;
-    --tint: #27372a;
-    color: #d6e3d5;
-  }
+:where(html[data-theme="dark"]) .indicators {
+  --accent: #b3dfb2;
+  --tint: #27372a;
+  color: #d6e3d5;
 }
 @supports (grid-template-columns: subgrid) {
   .indicators .response-chart {

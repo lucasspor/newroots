@@ -461,7 +461,7 @@ form > label,
     display: flex;
     color: #1e4c3b;
     font-size: 19px;
-    margin-bottom: 50px;
+    margin-bottom: 24px;
   }
   .mobile-brand .brand-mark {
     width: 30px;
@@ -469,7 +469,7 @@ form > label,
   }
   .form-content {
     width: min(100%, 410px);
-    margin: auto 0;
+    margin: 0;
   }
   .form-heading h2 {
     font-size: 28px;
@@ -488,7 +488,7 @@ form > label,
     padding-right: 20px;
   }
   .mobile-brand {
-    margin-bottom: 38px;
+    margin-bottom: 24px;
   }
   .form-footer {
     font-size: 9px;
@@ -657,87 +657,154 @@ form > label,
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color: #e9eee9;
-    background: #111713;
-    --muted: #a9b2ab;
-    --line: #2d3931;
-    color-scheme: dark;
+:root:where([data-theme="dark"]) {
+  color: #e9eee9;
+  background: #111713;
+  --muted: #a9b2ab;
+  --line: #2d3931;
+  color-scheme: dark;
+}
+
+:where(html[data-theme="dark"]) body {
+  background: #111713;
+  color: #e9eee9;
+}
+
+:where(html[data-theme="dark"]) .form-panel {
+  background: #171f1a;
+  border-color: #29342c;
+}
+
+:where(html[data-theme="dark"]) .form-panel:after {
+  opacity: 0.45;
+}
+
+:where(html[data-theme="dark"]) .form-heading h2 {
+  color: #eff4ef;
+}
+
+:where(html[data-theme="dark"]) .form-heading p,
+:where(html[data-theme="dark"]) .signup-prompt {
+  color: #aab4ac;
+}
+
+:where(html[data-theme="dark"]) .welcome-back {
+  color: #a7c5ad;
+}
+
+:where(html[data-theme="dark"]) .divider {
+  color: #8d9990;
+}
+
+:where(html[data-theme="dark"]) .divider span {
+  background: #354139;
+}
+
+:where(html[data-theme="dark"]) form > label,
+:where(html[data-theme="dark"]) .password-label label {
+  color: #dce5dd;
+}
+
+:where(html[data-theme="dark"]) .input-wrap {
+  background: #121914;
+  border-color: #39463d;
+}
+
+:where(html[data-theme="dark"]) .input-wrap:focus-within {
+  border-color: #8db89a;
+  box-shadow: 0 0 0 3px #a6d4b112;
+}
+
+:where(html[data-theme="dark"]) .input-icon,
+:where(html[data-theme="dark"]) .show-password {
+  color: #a0ada2;
+}
+
+:where(html[data-theme="dark"]) .input-wrap input {
+  color: #eef4ee;
+}
+
+:where(html[data-theme="dark"]) .input-wrap input::placeholder {
+  color: #77847a;
+}
+
+:where(html[data-theme="dark"]) .password-label a,
+:where(html[data-theme="dark"]) .signup-prompt a {
+  color: #a6d8b2;
+}
+
+:where(html[data-theme="dark"]) .submit-button {
+  background: #86bc92;
+  color: #122018;
+}
+
+:where(html[data-theme="dark"]) .submit-button:hover {
+  background: #a0d0aa;
+}
+
+:where(html[data-theme="dark"]) .form-message {
+  color: #f09b8e;
+}
+
+:where(html[data-theme="dark"]) .form-message.success {
+  color: #a6d8b2;
+}
+
+:where(html[data-theme="dark"]) .form-footer {
+  color: #859187;
+}
+
+:where(html[data-theme="dark"]) .form-footer a {
+  color: #aab4ac;
+}
+
+:where(html[data-theme="dark"]) .footer-separator {
+  color: #58645a;
+}
+.theme-picker {
+  font: 600 12px system-ui;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: Canvas;
+  color: CanvasText;
+  padding: 7px 9px;
+  cursor: pointer;
+  max-width: 124px;
+}
+.form-panel > .theme-picker {
+  position: absolute;
+  top: 21px;
+  right: 22px;
+  z-index: 2;
+}
+@media (max-width: 700px) {
+  .form-panel .mobile-brand {
+    align-self: flex-start;
+    margin-bottom: 22px;
   }
-  body {
-    background: #111713;
-    color: #e9eee9;
+  :where(html[data-theme="light"]) .mobile-brand .brand-light {
+    color: #53775e;
   }
-  .form-panel {
-    background: #171f1a;
-    border-color: #29342c;
+  :where(html[data-theme="light"]) .mobile-brand .brand-mark {
+    color: #428052;
   }
-  .form-panel:after {
-    opacity: 0.45;
+  .form-panel .form-content {
+    margin-top: 0;
   }
-  .form-heading h2 {
-    color: #eff4ef;
+  .form-panel > .theme-picker {
+    right: 18px;
+    top: 24px;
   }
-  .form-heading p,
-  .signup-prompt {
-    color: #aab4ac;
+  .form-panel .form-heading {
+    margin-bottom: 18px;
   }
-  .welcome-back {
-    color: #a7c5ad;
+  :where(html[data-theme="dark"]) .mobile-brand {
+    color: #c3e3bb;
   }
-  .divider {
-    color: #8d9990;
-  }
-  .divider span {
-    background: #354139;
-  }
-  form > label,
-  .password-label label {
-    color: #dce5dd;
-  }
-  .input-wrap {
-    background: #121914;
-    border-color: #39463d;
-  }
-  .input-wrap:focus-within {
-    border-color: #8db89a;
-    box-shadow: 0 0 0 3px #a6d4b112;
-  }
-  .input-icon,
-  .show-password {
-    color: #a0ada2;
-  }
-  .input-wrap input {
-    color: #eef4ee;
-  }
-  .input-wrap input::placeholder {
-    color: #77847a;
-  }
-  .password-label a,
-  .signup-prompt a {
-    color: #a6d8b2;
-  }
-  .submit-button {
-    background: #86bc92;
-    color: #122018;
-  }
-  .submit-button:hover {
-    background: #a0d0aa;
-  }
-  .form-message {
-    color: #f09b8e;
-  }
-  .form-message.success {
-    color: #a6d8b2;
-  }
-  .form-footer {
-    color: #859187;
-  }
-  .form-footer a {
-    color: #aab4ac;
-  }
-  .footer-separator {
-    color: #58645a;
+}
+@media (min-width: 701px) and (max-height: 820px) {
+  .form-panel:has(.signup-content) {
+    padding-top: 68px;
+    padding-bottom: 58px;
   }
 }

@@ -83,14 +83,12 @@
 .notice-box button:hover {
   text-decoration: underline;
 }
-@media (prefers-color-scheme: dark) {
-  .topbar-actions .notice-bell {
-    color: #c0dfbd;
-  }
-  .notice-box {
-    background: #19251c;
-    color: #e6efe5;
-    --ink: #bfdfbd;
-    --tint: #273e2c;
-  }
+:where(html[data-theme="dark"]) .topbar-actions .notice-bell {
+  color: #c0dfbd;
+}
+:where(html[data-theme="dark"]) .notice-box {
+  background: #19251c;
+  color: #e6efe5;
+  --ink: #bfdfbd;
+  --tint: #273e2c;
 }

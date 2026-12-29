@@ -651,143 +651,141 @@
     width: 100%;
   }
 }
-@media (prefers-color-scheme: dark) {
-  .application-row-button:hover {
-    background: #1e2920;
-  }
-  .application-filters input,
-  .application-filters select,
-  .product-form input,
-  .product-form select,
-  .product-form textarea,
-  .detail-fields input,
-  .detail-fields select,
-  .detail-fields textarea {
-    background: #202923;
-    border-color: #39473c;
-    color: #e0e9e0;
-  }
-  .application-filters input::placeholder,
-  .product-form input::placeholder,
-  .product-form textarea::placeholder {
-    color: #879389;
-  }
-  .empty-state > span {
-    background: #27352a;
-    color: #9bc79e;
-  }
-  .empty-state strong,
-  .form-card-heading h2,
-  .detail-side h2,
-  .journey-side h2,
-  .create-group-card h2,
-  .members-card h2,
-  .settings-side h2 {
-    color: #dce7dd;
-  }
-  .form-card-heading p,
-  .create-group-card > p,
-  .settings-side > p,
-  .inline-message {
-    color: #97a598;
-  }
-  .step-number {
-    background: #27392a;
-    color: #a9d2ae;
-  }
-  .secondary-action {
-    background: #202923;
-    border-color: #39473c;
-    color: #bbcfbe;
-  }
-  .detail-company h2 {
-    color: #e0e9e0;
-  }
-  .detail-company p {
-    color: #9ba79c;
-  }
-  .detail-rule,
-  .settings-divider,
-  .roadmap-step,
-  .group-list-item,
-  .member-row,
-  .settings-preference {
-    border-color: #313d33;
-  }
-  .detail-tip {
-    background: #263228;
-    color: #b0c591;
-  }
-  .detail-tip span {
-    color: #bdc9be;
-  }
-  .dark-level {
-    color: #aed0b0;
-    border-color: #3d5540;
-  }
-  .journey-progress-large strong,
-  .external-job,
-  .map-link {
-    color: #a3d2a9;
-  }
-  .journey-progress-large span,
-  .journey-side > p,
-  .roadmap-step > div p,
-  .achievement small,
-  .group-list-item > div:nth-child(2) span,
-  .member-row small,
-  .settings-preference small {
-    color: #94a195;
-  }
-  .journey-progress-large .destination-bar {
-    background: #344135;
-  }
-  .roadmap-marker {
-    background: #202923;
-    border-color: #3c493d;
-    color: #9aa89b;
-  }
-  .roadmap-step > div strong,
-  .achievement strong,
-  .group-list-item > div:nth-child(2) strong,
-  .member-row strong,
-  .settings-preference,
-  .settings-preference strong {
-    color: #c6d4c7;
-  }
-  .achievement {
-    background: #202923;
-    border-color: #344135;
-  }
-  .achievement > span {
-    background: #2c3a2a;
-    color: #bbd298;
-  }
-  .group-list-item {
-    background: #171f1a;
-  }
-  .group-icon {
-    background: #273a2a;
-    color: #a9d0ac;
-  }
-  .group-icon-1 {
-    background: #3a3325;
-    color: #d4b984;
-  }
-  .group-icon-2 {
-    background: #332d42;
-    color: #c1b4e0;
-  }
-  .group-updates,
-  .preference-value {
-    color: #a7d0ab;
-  }
-  .group-highlight {
-    border-color: #344135;
-  }
-  .settings-preference input {
-    accent-color: #a7d0ab;
-  }
+:where(html[data-theme="dark"]) .application-row-button:hover {
+  background: #1e2920;
+}
+:where(html[data-theme="dark"]) .application-filters input,
+:where(html[data-theme="dark"]) .application-filters select,
+:where(html[data-theme="dark"]) .product-form input,
+:where(html[data-theme="dark"]) .product-form select,
+:where(html[data-theme="dark"]) .product-form textarea,
+:where(html[data-theme="dark"]) .detail-fields input,
+:where(html[data-theme="dark"]) .detail-fields select,
+:where(html[data-theme="dark"]) .detail-fields textarea {
+  background: #202923;
+  border-color: #39473c;
+  color: #e0e9e0;
+}
+:where(html[data-theme="dark"]) .application-filters input::placeholder,
+:where(html[data-theme="dark"]) .product-form input::placeholder,
+:where(html[data-theme="dark"]) .product-form textarea::placeholder {
+  color: #879389;
+}
+:where(html[data-theme="dark"]) .empty-state > span {
+  background: #27352a;
+  color: #9bc79e;
+}
+:where(html[data-theme="dark"]) .empty-state strong,
+:where(html[data-theme="dark"]) .form-card-heading h2,
+:where(html[data-theme="dark"]) .detail-side h2,
+:where(html[data-theme="dark"]) .journey-side h2,
+:where(html[data-theme="dark"]) .create-group-card h2,
+:where(html[data-theme="dark"]) .members-card h2,
+:where(html[data-theme="dark"]) .settings-side h2 {
+  color: #dce7dd;
+}
+:where(html[data-theme="dark"]) .form-card-heading p,
+:where(html[data-theme="dark"]) .create-group-card > p,
+:where(html[data-theme="dark"]) .settings-side > p,
+:where(html[data-theme="dark"]) .inline-message {
+  color: #97a598;
+}
+:where(html[data-theme="dark"]) .step-number {
+  background: #27392a;
+  color: #a9d2ae;
+}
+:where(html[data-theme="dark"]) .secondary-action {
+  background: #202923;
+  border-color: #39473c;
+  color: #bbcfbe;
+}
+:where(html[data-theme="dark"]) .detail-company h2 {
+  color: #e0e9e0;
+}
+:where(html[data-theme="dark"]) .detail-company p {
+  color: #9ba79c;
+}
+:where(html[data-theme="dark"]) .detail-rule,
+:where(html[data-theme="dark"]) .settings-divider,
+:where(html[data-theme="dark"]) .roadmap-step,
+:where(html[data-theme="dark"]) .group-list-item,
+:where(html[data-theme="dark"]) .member-row,
+:where(html[data-theme="dark"]) .settings-preference {
+  border-color: #313d33;
+}
+:where(html[data-theme="dark"]) .detail-tip {
+  background: #263228;
+  color: #b0c591;
+}
+:where(html[data-theme="dark"]) .detail-tip span {
+  color: #bdc9be;
+}
+:where(html[data-theme="dark"]) .dark-level {
+  color: #aed0b0;
+  border-color: #3d5540;
+}
+:where(html[data-theme="dark"]) .journey-progress-large strong,
+:where(html[data-theme="dark"]) .external-job,
+:where(html[data-theme="dark"]) .map-link {
+  color: #a3d2a9;
+}
+:where(html[data-theme="dark"]) .journey-progress-large span,
+:where(html[data-theme="dark"]) .journey-side > p,
+:where(html[data-theme="dark"]) .roadmap-step > div p,
+:where(html[data-theme="dark"]) .achievement small,
+:where(html[data-theme="dark"]) .group-list-item > div:nth-child(2) span,
+:where(html[data-theme="dark"]) .member-row small,
+:where(html[data-theme="dark"]) .settings-preference small {
+  color: #94a195;
+}
+:where(html[data-theme="dark"]) .journey-progress-large .destination-bar {
+  background: #344135;
+}
+:where(html[data-theme="dark"]) .roadmap-marker {
+  background: #202923;
+  border-color: #3c493d;
+  color: #9aa89b;
+}
+:where(html[data-theme="dark"]) .roadmap-step > div strong,
+:where(html[data-theme="dark"]) .achievement strong,
+:where(html[data-theme="dark"]) .group-list-item > div:nth-child(2) strong,
+:where(html[data-theme="dark"]) .member-row strong,
+:where(html[data-theme="dark"]) .settings-preference,
+:where(html[data-theme="dark"]) .settings-preference strong {
+  color: #c6d4c7;
+}
+:where(html[data-theme="dark"]) .achievement {
+  background: #202923;
+  border-color: #344135;
+}
+:where(html[data-theme="dark"]) .achievement > span {
+  background: #2c3a2a;
+  color: #bbd298;
+}
+:where(html[data-theme="dark"]) .group-list-item {
+  background: #171f1a;
+}
+:where(html[data-theme="dark"]) .group-icon {
+  background: #273a2a;
+  color: #a9d0ac;
+}
+:where(html[data-theme="dark"]) .group-icon-1 {
+  background: #3a3325;
+  color: #d4b984;
+}
+:where(html[data-theme="dark"]) .group-icon-2 {
+  background: #332d42;
+  color: #c1b4e0;
+}
+:where(html[data-theme="dark"]) .group-updates,
+:where(html[data-theme="dark"]) .preference-value {
+  color: #a7d0ab;
+}
+:where(html[data-theme="dark"]) .group-highlight {
+  border-color: #344135;
+}
+:where(html[data-theme="dark"]) .settings-preference input {
+  accent-color: #a7d0ab;
 }
 .profile-avatar img,
 .group-avatar img {
@@ -813,7 +811,7 @@ button:disabled {
 }
 @media (min-width: 1000px) {
   .application-filters {
-    grid-template-columns: minmax(150px, 2fr) repeat(5, minmax(100px, 1fr));
+    grid-template-columns: minmax(150px, 2fr) repeat(4, minmax(100px, 1fr));
   }
 }
 .map-filters {
@@ -858,9 +856,50 @@ button:disabled {
   font-size: 14px;
   line-height: 1.5;
 }
-.address-lookup .secondary-action {
-  height: auto;
-  white-space: normal;
+.address-lookup .saved-location {
+  width: 100%;
+  min-width: 0;
+  margin-top: 0;
+}
+.geo-input {
+  align-self: start;
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  min-width: 0;
+}
+.geo-input small:empty {
+  display: none;
+}
+.geo-options {
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  z-index: 12;
+  max-height: min(240px, 38vh);
+  display: grid;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: Canvas;
+  overflow-y: auto;
+  box-shadow: 0 6px 18px #142b2012;
+}
+.geo-options button {
+  border: 0;
+  background: transparent;
   text-align: left;
-  padding: 10px 14px;
+  font:
+    500 13px/1.4 "DM Sans",
+    sans-serif;
+  color: CanvasText;
+  padding: 11px 13px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.geo-options button + button {
+  border-top: 1px solid var(--line);
+}
+.geo-options button:is(:hover, :focus, [aria-selected="true"]) {
+  background: #74af8440;
 }

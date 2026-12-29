@@ -3,9 +3,31 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster";
 import "leaflet.markercluster/dist/MarkerCluster.css";
-import "leaflet.markercluster/dist/MarkerCluster.Default.css";
+
 import "./map.css";
-import { mapLocations } from "../model/geography.js";
+import { findCity } from "../../../shared/lib/cities.js";
+
+function avatarIcon(face) {
+  return L.divIcon({
+    html: face,
+    className: "application-map-pin",
+    iconSize: [40, 40],
+    iconAnchor: [20, 48],
+    tooltipAnchor: [0, -26],
+  });
+}
+
+function clusterIcon(cluster) {
+  const marker = cluster.getAllChildMarkers()[0];
+  const face = marker.options.icon.options.html.cloneNode(true);
+  const count = cluster.getChildCount();
+  face.dataset.count = count;
+  face.setAttribute(
+    "aria-label",
+    count + " vagas próximas. Toque para separar.",
+  );
+  return avatarIcon(face);
+}
 
 function pin(job, photo, navigate) {
   const face = document.createElement("span");
@@ -14,13 +36,18 @@ function pin(job, photo, navigate) {
     img.src = photo;
     img.alt = "";
     face.append(img);
-  } else face.textContent = job.ownerInitials;
+  } else face.textContent = job.ownerInitials || job.ownerName?.[0] || "•";
   const title = [
     job.ownerName,
     job.company,
     job.role,
     job.neighborhood || job.city,
-    job.approximate ? "Centro aproximado do bairro" : job.address,
+    job.address,
+    job.pointPrecision === "city"
+      ? "Centro da cidade (aproximado)"
+      : job.approximate
+        ? "Localização aproximada"
+        : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -28,14 +55,10 @@ function pin(job, photo, navigate) {
   tooltip.textContent = title;
   return L.marker(job.point, {
     title,
-    icon: L.divIcon({
-      html: face,
-      className: "application-map-pin",
-      iconSize: [34, 34],
-    }),
+    icon: avatarIcon(face),
   })
     .bindTooltip(tooltip)
-    .on("click", () => navigate("/candidaturas/" + job.id));
+    .on("click", () => navigate?.("/candidaturas/" + job.id));
 }
 
 export default function JobMap({
@@ -62,13 +85,16 @@ export default function JobMap({
       .on("tileerror", () => setOffline(true))
       .on("tileload", () => setOffline(false))
       .addTo(map);
+    const center = findCity(city);
     if (jobs.length)
       map.fitBounds(
         jobs.map((j) => j.point),
-        { padding: [35, 35], maxZoom: 15 },
+        {
+          padding: [56, 56],
+          maxZoom: jobs.every((j) => j.pointPrecision === "city") ? 11 : 15,
+        },
       );
-    else if (Array.isArray(mapLocations[city]))
-      map.setView(mapLocations[city], 12);
+    else if (center) map.setView([center.latitude, center.longitude], 12);
     else map.setView([-14, -52], 4);
     if (area)
       L.circleMarker(area.center, {
@@ -79,7 +105,8 @@ export default function JobMap({
         interactive: false,
       }).addTo(map);
     const clusters = L.markerClusterGroup({
-      maxClusterRadius: 50,
+      iconCreateFunction: clusterIcon,
+      maxClusterRadius: 44,
       showCoverageOnHover: false,
       spiderfyDistanceMultiplier: 1.45,
     });

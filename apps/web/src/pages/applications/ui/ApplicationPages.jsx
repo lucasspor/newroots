@@ -1,3 +1,6 @@
+import { SavedLocation } from "../../../widgets/destination-map/index.js";
+import { createLocationSearch } from "../model/locationSearch.js";
+import { normalizeLocation } from "../../../shared/lib/cities.js";
 import { LocationFields } from "./LocationFields.jsx";
 import { StatusHistory } from "./StatusHistory.jsx";
 import { useAction } from "../../../shared/api/index.js";
@@ -16,18 +19,23 @@ export function ApplicationsPage({ applications, navigate }) {
   const [uf, setUf] = useState("");
   const byState = applications.filter((a) => !uf || a.uf === uf);
   const [city, setCity] = useState("Todas as cidades");
-  const [region, setRegion] = useState("");
+  const searchText = normalizeLocation(query);
   const [district, setDistrict] = useState("");
   const local = byState.filter(
     (a) => city === "Todas as cidades" || a.city === city,
   );
   const filtered = byState.filter(
     (item) =>
-      (!region || item.region === region) &&
       (!district || item.neighborhood === district) &&
-      `${item.role} ${item.company} ${item.neighborhood} ${item.city}`
-        .toLowerCase()
-        .includes(query.toLowerCase()) &&
+      normalizeLocation(
+        [
+          item.role,
+          item.company,
+          item.address,
+          item.neighborhood,
+          item.city,
+        ].join(" "),
+      ).includes(searchText) &&
       (status === "Todas as etapas" || item.status === status) &&
       (city === "Todas as cidades" || item.city === city),
   );
@@ -61,7 +69,7 @@ export function ApplicationsPage({ applications, navigate }) {
         <div className="application-filters">
           <input
             aria-label="Buscar candidatura"
-            placeholder="Buscar cargo, empresa ou bairro"
+            placeholder="Buscar cargo, empresa ou local"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
@@ -71,7 +79,6 @@ export function ApplicationsPage({ applications, navigate }) {
             onChange={(e) => {
               setUf(e.target.value);
               setCity("Todas as cidades");
-              setRegion("");
               setDistrict("");
             }}
           >
@@ -97,7 +104,6 @@ export function ApplicationsPage({ applications, navigate }) {
             value={city}
             onChange={(event) => {
               setCity(event.target.value);
-              setRegion("");
               setDistrict("");
             }}
           >
@@ -107,36 +113,16 @@ export function ApplicationsPage({ applications, navigate }) {
             ))}
           </select>
           <select
-            aria-label="Região"
-            value={region}
-            onChange={(e) => {
-              setRegion(e.target.value);
-              setDistrict("");
-            }}
-          >
-            <option value="">Todas as regiões</option>
-            {[...new Set(local.map((a) => a.region).filter(Boolean))].map(
-              (r) => (
-                <option key={r}>{r}</option>
-              ),
-            )}
-          </select>
-          <select
             aria-label="Bairro"
             value={district}
             onChange={(e) => setDistrict(e.target.value)}
           >
             <option value="">Todos os bairros</option>
-            {[
-              ...new Set(
-                local
-                  .filter((a) => !region || a.region === region)
-                  .map((a) => a.neighborhood)
-                  .filter(Boolean),
+            {[...new Set(local.map((a) => a.neighborhood).filter(Boolean))].map(
+              (r) => (
+                <option key={r}>{r}</option>
               ),
-            ].map((r) => (
-              <option key={r}>{r}</option>
-            ))}
+            )}
           </select>
         </div>
         <div className="application-list">
@@ -207,7 +193,7 @@ function Sharing({ groups, value, onChange, job }) {
         <div className="sharing-options" key={value}>
           <small>
             O grupo verá vaga, link, etapa, histórico, resposta (sim ou não),
-            cidade, região e bairro. Selecione o que mais deseja compartilhar.
+            cidade e bairro. Selecione o que mais deseja compartilhar.
           </small>
           {job?.groupId && job.groupId !== value ? (
             <small>
@@ -237,17 +223,20 @@ function Sharing({ groups, value, onChange, job }) {
 }
 export function NewApplicationPage({ navigate, write, groups }) {
   const { pending, message, run } = useAction();
+  const [locationSearch] = useState(() => createLocationSearch());
   const selected = new URLSearchParams(location.search).get("grupo");
   const [groupId, setGroup] = useState(
     groups.find((g) => g.id === selected)?.id || "",
   );
   const submit = (e) => {
     e.preventDefault();
-    if (e.currentTarget.querySelector(".address-lookup [aria-busy=true]"))
-      return;
     const data = createApplicationDraft(new FormData(e.currentTarget));
     run(async () => {
-      const application = await write("/applications", "POST", data);
+      const application = await write(
+        "/applications",
+        "POST",
+        await locationSearch.resolve(data),
+      );
       navigate("/candidaturas/" + application.id);
     });
   };
@@ -278,11 +267,11 @@ export function NewApplicationPage({ navigate, write, groups }) {
               Empresa
               <input name="company" placeholder="Ex.: Nuvem Co." required />
             </label>
-            <label>
+            <label className="full-field">
               Link da vaga
               <input name="url" type="url" placeholder="https://..." />
             </label>
-            <LocationFields />
+            <LocationFields lookup={locationSearch} />
             <label>
               Entrevista (se já estiver marcada)
               <input name="interviewDate" type="datetime-local" />
@@ -329,8 +318,10 @@ export function ApplicationDetailPage({
   groups,
 }) {
   const { pending, message, run } = useAction();
+  const [locationSearch] = useState(() => createLocationSearch());
   const [groupId, setGroup] = useState(application?.groupId || "");
-  const mine = useUser().id === application?.ownerId;
+  const user = useUser();
+  const mine = user.id === application?.ownerId;
   const [status, setStatus] = useState(
     application?.status || "Candidatura enviada",
   );
@@ -373,13 +364,11 @@ export function ApplicationDetailPage({
   };
   const save = (e) => {
     e.preventDefault();
-    if (e.currentTarget.querySelector(".address-lookup [aria-busy=true]"))
-      return;
     const data = createApplicationDraft(new FormData(e.currentTarget));
     run(async () => {
       setSaved(false);
       await write(path, "PATCH", {
-        ...data,
+        ...(await locationSearch.resolve(data, application)),
         status,
         interviewDate,
         notes,
@@ -441,7 +430,10 @@ export function ApplicationDetailPage({
                 company: "Empresa",
                 url: "Link da vaga",
               }).map(([key, title]) => (
-                <label key={key}>
+                <label
+                  key={key}
+                  className={key === "url" ? "full-field" : undefined}
+                >
                   {title}
                   <input
                     name={key}
@@ -452,6 +444,14 @@ export function ApplicationDetailPage({
                 </label>
               ))}
               <LocationFields
+                key={[
+                  application.latitude,
+                  application.longitude,
+                  application.pointPrecision,
+                  application.city,
+                  application.uf,
+                ].join(":")}
+                lookup={locationSearch}
                 job={application}
                 editable={mine}
                 onEdit={() => setSaved(false)}
@@ -579,6 +579,7 @@ export function ApplicationDetailPage({
               Abrir link da vaga ↗
             </a>
           )}
+          {!mine && <SavedLocation job={application} user={user} />}
           <StatusHistory applicationId={application.id} />
         </aside>
       </div>

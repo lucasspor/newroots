@@ -109,14 +109,12 @@
     margin-bottom: 25px;
   }
 }
-@media (prefers-color-scheme: dark) {
-  .signup-content .terms-check {
-    color: #aab4ac;
-  }
-  .signup-content .terms-check a {
-    color: #a6d8b2;
-  }
-  .signup-content .terms-check input {
-    accent-color: #a6d8b2;
-  }
+:where(html[data-theme="dark"]) .signup-content .terms-check {
+  color: #aab4ac;
+}
+:where(html[data-theme="dark"]) .signup-content .terms-check a {
+  color: #a6d8b2;
+}
+:where(html[data-theme="dark"]) .signup-content .terms-check input {
+  accent-color: #a6d8b2;
 }

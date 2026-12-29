@@ -85,8 +85,6 @@
   flex-wrap: wrap;
   overflow-wrap: anywhere;
 }
-@media (prefers-color-scheme: dark) {
-  .group-controls .member-row strong {
-    color: inherit;
-  }
+:where(html[data-theme="dark"]) .group-controls .member-row strong {
+  color: inherit;
 }

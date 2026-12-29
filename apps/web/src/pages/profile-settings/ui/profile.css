@@ -89,11 +89,9 @@
   height: 16px;
   accent-color: #39724b;
 }
-@media (prefers-color-scheme: dark) {
-  .chips > * {
-    background: #243a2c;
-    color: #c8e9bd;
-  }
+:where(html[data-theme="dark"]) .chips > * {
+  background: #243a2c;
+  color: #c8e9bd;
 }
 .settings-layout .settings-avatar {
   width: 64px;
@@ -143,13 +141,15 @@
 .settings-layout .security-panel small {
   font-size: 12px;
 }
-@media (prefers-color-scheme: dark) {
-  .settings-layout .product-form label {
-    color: #deebdd;
-  }
-  .settings-layout .product-form .settings-preference small {
-    color: #bbccba;
-  }
+:where(html[data-theme="dark"]) .settings-layout .product-form label {
+  color: #deebdd;
+}
+:where(html[data-theme="dark"])
+  .settings-layout
+  .product-form
+  .settings-preference
+  small {
+  color: #bbccba;
 }
 .settings-layout .preference-value {
   white-space: nowrap;

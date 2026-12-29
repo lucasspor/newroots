@@ -1,3 +1,4 @@
+import { ThemePicker } from "../../../shared/ThemePicker.jsx";
 import { Notifications } from "../../../features/notifications/index.jsx";
 import { useUser } from "../../../entities/session/index.js";
 import React from "react";
@@ -111,6 +112,7 @@ export function WorkspaceFrame({
             Seu espaço <span>/</span> <strong>{title}</strong>
           </div>
           <div className="topbar-actions">
+            <ThemePicker />
             <Notifications navigate={navigate} />
             <button
               type="button"
