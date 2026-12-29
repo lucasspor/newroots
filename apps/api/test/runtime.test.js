@@ -19,9 +19,7 @@ import {
   localPlan,
 } from "../../../scripts/local-config.js";
 import { prune, backup } from "../../../scripts/operations.js";
-import { publicContact, appOrigin, mailConfig } from "../src/authConfig.js";
-import { sendTestMail } from "../src/mail.js";
-import nodemailer from "nodemailer";
+import { publicContact, appOrigin } from "../src/authConfig.js";
 
 async function temporary(t) {
   const path = await mkdtemp(join(tmpdir(), "newroots-test-"));
@@ -38,8 +36,6 @@ test("configuração local gera segredos distintos e preserva o arquivo existent
   const env = parseEnv(content);
   assert.match(env.TOTP_KEY, /^[a-f0-9]{64}$/);
   assert.notEqual(env.TOTP_KEY, parseEnv(newLocalEnv()).TOTP_KEY);
-  assert.equal(localPlan(env).mailpit, true);
-  assert.equal(mailConfig(env).issues.length, 0);
 });
 test("inicialização local respeita portas e recusa banco remoto e produção", () => {
   const env = parseEnv(newLocalEnv());
@@ -47,14 +43,12 @@ test("inicialização local respeita portas e recusa banco remoto e produção",
     ...env,
     PORT: "3031",
     APP_URL: "http://localhost:3030",
-    SMTP_HOST: "smtp.example.org",
   });
   assert.deepEqual(plan, {
     web: 3030,
     api: 3031,
     host: "localhost",
     origin: "http://localhost:3030",
-    mailpit: false,
   });
   for (const changes of [
     { PORT: "3000" },
@@ -70,7 +64,6 @@ test("origem e contato público não divulgam credenciais", () => {
     APP_URL: "https://example.org/",
     DATA_CONTROLLER: "Equipe",
     PRIVACY_EMAIL: "dev@example.org",
-    SMTP_PASS: "private",
   };
   assert.equal(appOrigin(env), "https://example.org");
   assert.equal(appOrigin({ APP_URL: "https://user:pass@example.org/" }), null);
@@ -83,24 +76,6 @@ test("origem e contato público não divulgam credenciais", () => {
     email: "dev@example.org",
   });
   assert.deepEqual(publicContact({ ...env, PRIVACY_EMAIL: "invalid" }), {});
-});
-test("teste de e-mail não inclui credenciais e detecta rejeição", async (t) => {
-  Object.assign(process.env, parseEnv(newLocalEnv()), {
-    BREVO_SMTP_KEY: "",
-    SMTP_USER: "test",
-    SMTP_PASS: "private-value",
-  });
-  let message;
-  t.mock.method(nodemailer, "createTransport", () => ({
-    sendMail: async (m) => {
-      message = m;
-      return { rejected: [m.to] };
-    },
-  }));
-  await assert.rejects(sendTestMail("dev@example.org"), /recusado/);
-  assert.equal(message.to, "dev@example.org");
-  assert.match(message.text, /localhost:3000/);
-  assert.doesNotMatch(JSON.stringify(message), /private-value|token=/);
 });
 test("retenção opcional preserva backups manuais e recentes", async (t) => {
   const dir = await temporary(t);
@@ -139,20 +114,6 @@ import { writeTimers } from "../../../scripts/timers.js";
 import { legalInfo } from "../src/authConfig.js";
 import { mkdir, appendFile, chmod } from "node:fs/promises";
 
-test("a chave Brevo ativa TLS e desativa Mailpit, sem usar remetente fictício", () => {
-  const env = { ...parseEnv(newLocalEnv()), BREVO_SMTP_KEY: "fake" };
-  assert.deepEqual(mailConfig(env).issues, ["SMTP_USER", "MAIL_FROM"]);
-  assert.equal(localPlan(env).mailpit, false);
-  const { transport } = mailConfig({
-    ...env,
-    SMTP_USER: "login",
-    MAIL_FROM: "dev@exemplo.com.br",
-  });
-  assert.equal(transport.host, "smtp-relay.brevo.com");
-  assert.equal(transport.port, 587);
-  assert.equal(transport.requireTLS, true);
-  assert.equal(transport.auth.pass, "fake");
-});
 test("produção preserva segredos e recusa acesso compartilhado", async (t) => {
   const dir = await temporary(t);
   setup(dir);
@@ -160,9 +121,6 @@ test("produção preserva segredos e recusa acesso compartilhado", async (t) => 
   assert.throws(() => setup(dir));
   assert.equal(first.TOTP_KEY, readConfig(dir).TOTP_KEY);
   assert(missing(first).includes("APP_URL"));
-  assert(missing(first).includes("BREVO_SMTP_KEY"));
-  assert(!missing(first).includes("SMTP_HOST"));
-  assert(!missing(first).includes("SMTP_PASS"));
   await chmod(join(dir, "backup"), 0o644);
   assert.throws(() => readConfig(dir), /Permissões/);
 });
@@ -173,11 +131,6 @@ test("a API recebe só as configurações necessárias e documentos revisados", 
     join(dir, "production.env"),
     `
 APP_URL=https://app.example.org
-GOOGLE_CLIENT_ID=123-test.apps.googleusercontent.com
-SMTP_USER=test
-BREVO_SMTP_KEY=fake
-MAIL_FROM=dev@exemplo.com.br
-ALERT_EMAIL=ops@example.org
 PRIVACY_EMAIL=privacy@example.org
 DATA_CONTROLLER=Equipe
 LEGAL_REVIEW_DATE=2025-01-01
@@ -192,7 +145,6 @@ BACKUP_COPY_DIR=/mnt/backup
   const env = readConfig(dir);
   assert.deepEqual(missing(env), []);
   const api = apiSettings(env);
-  assert.equal(api.ALERT_EMAIL, undefined);
   assert.equal(api.BACKUP_KEY_FILE, undefined);
   assert(!JSON.stringify(api).includes(env.POSTGRES_PASSWORD));
   assert.equal(new URL(api.DATABASE_URL).username, "newroots_app");

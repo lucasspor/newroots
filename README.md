@@ -1,10 +1,8 @@
 # Newroots
 
-[Roadmap e andamento das entregas](ROADMAP.md)
-
 Protótipo web em React e Vite para acompanhar carreira, candidaturas, grupos e planos de mudança.
 
-Para testar com provedores reais no ambiente local, preencha apenas `GOOGLE_CLIENT_ID`, `SMTP_USER`, `BREVO_SMTP_KEY` e `MAIL_FROM` no `.env` da raiz e reinicie `npm run local`. O [guia de produção](docs/producao.md) usa um arquivo separado em servidor Linux.
+Crie uma conta com nome, nickname e senha. Guarde os cinco códigos de recuperação exibidos após o cadastro. O acesso funciona sem chaves externas. Consulte o [guia de conta](docs/conta.md) ou o [guia de produção](docs/producao.md).
 
 ## Estrutura do monorepo
 
@@ -21,9 +19,9 @@ Os pacotes usam npm workspaces e compartilham um único `package-lock.json`.
 
 ## Executar no computador
 
-Com Node.js 24 e Docker Compose v2, rode `npm ci` e depois `npm run local` na raiz. O comando prepara o PostgreSQL, aplica migrações e inicia a API e a interface. Em uma instalação nova, abra http://localhost:3000 e consulte as mensagens no [Mailpit](http://localhost:8025). Use Ctrl+C para encerrar a interface e a API. Os contêineres permanecem disponíveis. Para pará-los, use `docker compose --profile mail stop`.
+Com Node.js 24 e Docker Compose v2, rode `npm ci` e depois `npm run local` na raiz. O comando prepara o PostgreSQL, aplica migrações e inicia a API e a interface. Abra http://localhost:3000. Use Ctrl+C para encerrar a interface e a API e `docker compose stop db` para parar o banco.
 
-Para preencher as chaves antes do primeiro uso, rode `npm run setup:local`. Ambos os comandos preservam um `.env` existente. Confira o [guia de acesso](docs/conta.md) e reinicie o servidor após alterações. Para um banco diferente do Compose, siga o [guia da API](docs/api.md).
+O comando `npm run setup:local` gera o arquivo privado antes do primeiro uso, se necessário. Ambos os comandos preservam o `.env` existente. Para outro banco, veja o [guia da API](docs/api.md).
 
 | Comando na raiz | Ação |
 | --- | --- |
@@ -56,11 +54,11 @@ Para compartilhar, crie um grupo, copie o link ou o código do convite nos detal
 
 ## Perfil e segurança
 
-Em **Perfil e configurações**, edite nome, foto, apelido e até cinco tags livres. Os grupos veem esses campos. O apelido opcional usa @ seguido de 3 a 24 letras sem acentos, números ou sublinhados. Cada tag pode ter até 40 caracteres.
+Em **Perfil e configurações**, edite nome, foto, apelido e até cinco tags livres. Os grupos veem esses campos. O nickname usa @ seguido de 3 a 24 letras sem acentos, números ou sublinhados. Cada tag pode ter até 40 caracteres.
 
 As candidaturas compartilhadas mantêm endereço exato, data de entrevista e observações privados por padrão. Você pode liberar cada categoria na edição. Ao mudar de grupo, as permissões extras são desativadas.
 
-O perfil oferece verificação do e-mail, autenticação por aplicativo para contas com senha, gerenciamento de sessões e download dos dados pessoais. Consulte o [guia de segurança e privacidade](docs/seguranca.md) antes de publicar.
+No perfil você pode gerar novos códigos de recuperação, ativar o segundo fator por aplicativo, encerrar sessões e baixar seus dados. Consulte o [guia de segurança](docs/seguranca.md).
 
 ## Metas e conquistas
 
@@ -74,7 +72,7 @@ O sino fica no topo da área autenticada. Ative **Notificações de grupo** no p
 
 Entrevistas nas próximas 24 horas aparecem apenas para o candidato, no horário local do dispositivo. O lembrete expira no horário da entrevista e sai ao cancelar a data ou encerrar o processo. Alterar a data cria um novo lembrete. Abra um item para consultar a vaga ou marque todos como lidos.
 
-A central consulta a API ao abrir e a cada 30 segundos enquanto a aba está ativa. Os avisos são internos, sem envio externo de e-mail ou push. Não há chaves adicionais. Para login Google e recuperação por e-mail, veja o [guia do .env](docs/conta.md).
+A central oferece lembretes de entrevistas no navegador mediante autorização neste dispositivo. A interface consulta os avisos a cada 30 segundos enquanto aberta. Abas em segundo plano podem sofrer atrasos. A central interna funciona mesmo sem a permissão.
 
 ## Painel de indicadores
 

@@ -241,33 +241,6 @@ body {
   color: #858c87;
   font-size: 13px;
 }
-.google-button {
-  height: 48px;
-  width: 100%;
-  border: 1px solid #e1e5df;
-  border-radius: 9px;
-  background: #fff;
-  color: #26312a;
-  font:
-    600 13px "DM Sans",
-    sans-serif;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 11px;
-  cursor: pointer;
-  transition:
-    border-color 0.2s,
-    background 0.2s;
-}
-.google-button:hover {
-  border-color: #9db2a2;
-  background: #fbfcfa;
-}
-.google-button svg {
-  width: 17px;
-  height: 17px;
-}
 .divider {
   display: flex;
   align-items: center;
@@ -712,15 +685,6 @@ form > label,
   }
   .welcome-back {
     color: #a7c5ad;
-  }
-  .google-button {
-    background: #202923;
-    border-color: #37443a;
-    color: #edf2ed;
-  }
-  .google-button:hover {
-    background: #263229;
-    border-color: #59705e;
   }
   .divider {
     color: #8d9990;

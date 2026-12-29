@@ -1,10 +1,9 @@
-import { GoogleLogin } from "../../../features/account/GoogleLogin.jsx";
 import { api, useAction } from "../../../shared/api/index.js";
 import React, { useState } from "react";
 import {
   Brand,
   WelcomePanel,
-  MailIcon,
+  PersonIcon,
   LockIcon,
   EyeButton,
   Footer,
@@ -21,9 +20,9 @@ export function LoginPage({ navigate, onAuth }) {
     event.preventDefault();
 
     const form = event.currentTarget;
-    if (!form.email.validity.valid) {
-      setMessage("Digite um e-mail válido para continuar.");
-      form.email.focus();
+    if (!form.login.validity.valid) {
+      setMessage("Digite seu nickname ou e-mail para continuar.");
+      form.login.focus();
       return;
     }
     if (form.password.value.length < 8) {
@@ -33,7 +32,7 @@ export function LoginPage({ navigate, onAuth }) {
     }
     run(async () => {
       const data = new FormData(form);
-      const body = { email: data.get("email"), password: data.get("password") };
+      const body = { login: data.get("login"), password: data.get("password") };
       if (data.has("name")) body.name = data.get("name");
       if (second) body.code = data.get("code").trim();
       try {
@@ -55,17 +54,18 @@ export function LoginPage({ navigate, onAuth }) {
             <h2 id="login-title">Entre na sua conta</h2>
             <p>Acesse sua rede e continue de onde parou.</p>
           </div>
-          <GoogleLogin onAuth={onAuth} />
+
           <form onSubmit={submit} noValidate>
-            <label htmlFor="email">E-mail</label>
+            <label htmlFor="login">Nickname ou e-mail</label>
             <div className="input-wrap">
-              <MailIcon />
+              <PersonIcon />
               <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                placeholder="voce@exemplo.com"
+                id="login"
+                name="login"
+                type="text"
+                autoCapitalize="none"
+                autoComplete="username"
+                placeholder="@seu_nome ou e-mail"
                 required
               />
             </div>

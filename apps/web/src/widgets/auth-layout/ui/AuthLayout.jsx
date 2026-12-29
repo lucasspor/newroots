@@ -162,60 +162,6 @@ export function WelcomePanel({ signup = false, navigate }) {
   );
 }
 
-export function GoogleButton({ children, onClick }) {
-  return (
-    <button className="google-button" type="button" onClick={onClick}>
-      <svg viewBox="0 0 20 20" aria-hidden="true">
-        <path
-          fill="#4285F4"
-          d="M19.6 10.23c0-.68-.06-1.36-.18-2.03H10v3.84h5.39a4.62 4.62 0 0 1-2 3.03v2.48h3.22c1.88-1.73 2.99-4.28 2.99-7.32Z"
-        />
-        <path
-          fill="#34A853"
-          d="M10 20c2.7 0 4.97-.9 6.63-2.45l-3.22-2.48c-.9.61-2.04.97-3.41.97-2.61 0-4.82-1.76-5.61-4.13H1.07v2.56A10 10 0 0 0 10 20Z"
-        />
-        <path
-          fill="#FBBC05"
-          d="M4.39 11.91a6.02 6.02 0 0 1 0-3.82V5.53H1.07a10 10 0 0 0 0 8.94l3.32-2.56Z"
-        />
-        <path
-          fill="#EA4335"
-          d="M10 3.96c1.47 0 2.79.5 3.83 1.52l2.87-2.87C14.96.97 12.7 0 10 0a10 10 0 0 0-8.93 5.53l3.32 2.56C5.18 5.72 7.39 3.96 10 3.96Z"
-        />
-      </svg>
-      {children}
-    </button>
-  );
-}
-
-export function MailIcon() {
-  return (
-    <svg
-      className="input-icon"
-      viewBox="0 0 20 20"
-      fill="none"
-      aria-hidden="true"
-    >
-      <rect
-        x="2.5"
-        y="4"
-        width="15"
-        height="12"
-        rx="2"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-      <path
-        d="m3.5 5 6.5 5 6.5-5"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 export function PersonIcon() {
   return (
     <svg

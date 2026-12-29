@@ -1,5 +1,5 @@
 import { CodeField } from "./Security.jsx";
-import { GoogleLogin } from "./GoogleLogin.jsx";
+
 import React from "react";
 import { api, useAction } from "../../shared/api/index.js";
 export function NewPassword() {
@@ -33,6 +33,13 @@ export function NewPassword() {
 }
 export function Account({ user, groups, onLogout }) {
   const { run, pending, message } = useAction();
+  if (!user.hasPassword)
+    return (
+      <p>
+        Para migrar esta conta, peça um código de recuperação ao responsável
+        pelo servidor.
+      </p>
+    );
   function change(event) {
     event.preventDefault();
     const { currentPassword, password, repeat, code } = Object.fromEntries(
@@ -80,7 +87,7 @@ export function Account({ user, groups, onLogout }) {
 
 function DeleteAccount({ user, groups, onLogout }) {
   const { pending, message, run } = useAction();
-  const [confirmGoogle, setConfirmGoogle] = React.useState(null);
+
   const owned = groups.filter((g) => g.role === "owner");
   async function remove(body) {
     await api("/auth/me", "DELETE", body);
@@ -92,22 +99,13 @@ function DeleteAccount({ user, groups, onLogout }) {
       new FormData(event.currentTarget),
     );
     const body = { password, confirmation, code, transfers };
-    if (user.hasPassword) run(() => remove(body));
-    else setConfirmGoogle(body);
+    run(() => remove(body));
   }
   return (
-    <details
-      className="account-settings"
-      onToggle={(e) => {
-        if (!e.currentTarget.open) setConfirmGoogle(null);
-      }}
-    >
+    <details className="account-settings">
       <summary>Excluir minha conta</summary>
-      <form
-        className="product-form"
-        onSubmit={submit}
-        onChange={() => setConfirmGoogle(null)}
-      >
+      <form className="product-form" onSubmit={submit}>
+        {" "}
         <small>
           Esta ação é permanente. Seu perfil e suas candidaturas serão apagados.
           Você sairá de todos os grupos. Grupos que só têm você serão excluídos.
@@ -153,28 +151,13 @@ function DeleteAccount({ user, groups, onLogout }) {
           />
         </label>
         <span role="alert">{message}</span>
-        {confirmGoogle ? (
-          <>
-            <small>
-              Confirme com a mesma conta Google para excluir definitivamente.
-            </small>
-            <GoogleLogin
-              onConfirm={(credential) =>
-                remove({ ...confirmGoogle, credential })
-              }
-            />
-          </>
-        ) : (
-          <button
-            disabled={pending}
-            className="add-application"
-            style={{ background: "#9f3434", color: "white" }}
-          >
-            {user.hasPassword
-              ? "Excluir definitivamente"
-              : "Confirmar com Google"}
-          </button>
-        )}
+        <button
+          disabled={pending}
+          className="add-application"
+          style={{ background: "#9f3434", color: "white" }}
+        >
+          Excluir definitivamente
+        </button>{" "}
       </form>
     </details>
   );

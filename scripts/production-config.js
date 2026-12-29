@@ -13,8 +13,6 @@ import { execFileSync } from "node:child_process";
 import { z } from "zod";
 import {
   appOrigin,
-  googleClientId,
-  mailConfig,
   publicContact,
   legalInfo,
 } from "../apps/api/src/authConfig.js";
@@ -33,13 +31,7 @@ export function setup(dir = configDir) {
   writeFileSync(
     file,
     `APP_URL=
-GOOGLE_CLIENT_ID=
-SMTP_USER=
-BREVO_SMTP_KEY=
-MAIL_FROM=
-SMTP_TEST_TO=
 TOTP_NEXT_KEY=
-ALERT_EMAIL=
 DATA_CONTROLLER=
 PRIVACY_EMAIL=
 LEGAL_REVIEW_DATE=
@@ -99,7 +91,7 @@ export function readConfig(dir = configDir) {
   };
 }
 export function missing(env) {
-  const issues = new Set(mailConfig(env).issues);
+  const issues = new Set();
   const origin = appOrigin(env);
   if (
     !origin ||
@@ -109,11 +101,8 @@ export function missing(env) {
     z.ipv4().safeParse(env.NEWROOTS_DOMAIN).success
   )
     issues.add("APP_URL");
-  if (!googleClientId(env)) issues.add("GOOGLE_CLIENT_ID");
-  if (!env.BREVO_SMTP_KEY && !env.SMTP_PASS) issues.add("BREVO_SMTP_KEY");
   if (!publicContact(env).controller)
     issues.add("DATA_CONTROLLER / PRIVACY_EMAIL");
-  if (!z.email().safeParse(env.ALERT_EMAIL).success) issues.add("ALERT_EMAIL");
   if (!legalInfo(env))
     issues.add("LEGAL_REVIEW_DATE / LEGAL_BASES / INTERNATIONAL_TRANSFERS");
   for (const k of ["PG_DATA_DIR", "BACKUP_DIR", "BACKUP_COPY_DIR"])
@@ -156,14 +145,7 @@ export function apiSettings(env) {
     "APP_URL",
     "NODE_ENV",
     "PORT",
-    "GOOGLE_CLIENT_ID",
     "TOTP_KEY",
-    "SMTP_HOST",
-    "SMTP_PORT",
-    "SMTP_USER",
-    "SMTP_PASS",
-    "BREVO_SMTP_KEY",
-    "MAIL_FROM",
     "DATA_CONTROLLER",
     "PRIVACY_EMAIL",
     "LEGAL_REVIEW_DATE",

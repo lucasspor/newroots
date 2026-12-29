@@ -8,28 +8,8 @@ DATABASE_URL=postgresql://newroots:${password}@127.0.0.1:5433/newroots
 NODE_ENV=development
 PORT=3001
 APP_URL=http://localhost:3000
-
-GOOGLE_CLIENT_ID=
-
-# Para Brevo, preencha BREVO_SMTP_KEY, SMTP_USER e MAIL_FROM.
-SMTP_HOST=127.0.0.1
-SMTP_PORT=1025
-BREVO_SMTP_KEY=
-SMTP_USER=
-SMTP_PASS=
-MAIL_FROM=newroots@example.org
-
 TOTP_KEY=${randomBytes(32).toString("hex")}
 
-TOTP_NEXT_KEY=
-SMTP_TEST_TO=
-DATA_CONTROLLER=
-PRIVACY_EMAIL=
-ALERT_EMAIL=
-BACKUP_KEY_FILE=
-BACKUP_DIR=
-BACKUP_COPY_DIR=
-BACKUP_RETENTION_DAYS=
 `;
 }
 
@@ -89,14 +69,9 @@ export function localPlan(env) {
     throw Error(
       "Use APP_URL local com http e NODE_ENV=development para o teste local.",
     );
-  const mailpit =
-    !env.BREVO_SMTP_KEY &&
-    ["localhost", "127.0.0.1"].includes(env.SMTP_HOST) &&
-    env.SMTP_PORT === "1025";
   return {
     ...localPorts(env),
     host: origin.hostname.replace(/[\[\]]/g, ""),
     origin: origin.origin,
-    mailpit,
   };
 }

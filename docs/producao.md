@@ -1,6 +1,6 @@
 # Publicação do Newroots
 
-Para testar Google e Brevo no computador use o [guia local](conta.md). O procedimento abaixo se destina a uma instalação nova em servidor Linux dedicado. A publicação abre o aplicativo ao público. Não compartilhe o host com o ambiente local, que usa as mesmas portas. A implantação não transfere dados locais.
+Para testar no computador consulte o [guia local](conta.md). A implantação abaixo abre o serviço ao público em servidor Linux dedicado. Não compartilhe o host com o ambiente local, que usa as mesmas portas. A implantação não transfere dados locais.
 
 ## Recursos do servidor
 
@@ -15,11 +15,7 @@ Execute `npm ci` e `npm run production:setup` no projeto. O segundo comando gera
 
 | Campos em production.env | Preenchimento |
 | --- | --- |
-| APP_URL | Origem HTTPS pública sem caminho ou porta especial. Autorize a mesma origem no Google. |
-| GOOGLE_CLIENT_ID | ID do cliente Web do Google |
-| SMTP_USER, BREVO_SMTP_KEY, MAIL_FROM | Login SMTP, chave SMTP e remetente autorizado da Brevo |
-| SMTP_TEST_TO | E-mail opcional para o envio de teste |
-| ALERT_EMAIL | Destinatário interno dos avisos de falha |
+| APP_URL | Origem HTTPS pública sem caminho ou porta especial |
 | DATA_CONTROLLER, PRIVACY_EMAIL | Identificação e contato públicos para privacidade e incidentes |
 | LEGAL_REVIEW_DATE | Data da revisão efetiva em AAAA-MM-DD |
 | LEGAL_BASES, INTERNATIONAL_TRANSFERS | Textos públicos aprovados sobre finalidades, bases e transferências. Use aspas em valores que contenham #. |
@@ -31,12 +27,12 @@ O arquivo `database` contém a senha administrativa do PostgreSQL. O arquivo `ru
 
 ## Validar e publicar
 
-1. Execute `npm run production:check` para conferir a configuração, os volumes, o systemd, o Compose e a conexão SMTP. A checagem não envia mensagem. O formato do texto jurídico é verificado, mas a aprovação depende do responsável.
-2. Se desejar, defina SMTP_TEST_TO e execute `npm run production:mail`. Confirme o recebimento e teste cadastro, login e recuperação com e-mail e Google no ambiente de homologação.
+1. Execute `npm run production:check` para conferir a configuração, os volumes, o systemd e o Compose.
+2. Teste cadastro, login, recuperação de senha e segundo fator em homologação.
 3. Após autorizar a exposição pública, execute `npm run production`. O comando compila o frontend, prepara o banco e as permissões, cria os agendamentos, inicia API e Caddy e consulta a saúde por HTTPS. O Caddy solicita e renova o certificado automaticamente. Se houver falha após a inicialização, os serviços podem permanecer ativos. Verifique DNS e logs antes de tentar novamente.
 4. Confira `npm run production:health`, `npm run production:backup` e `systemctl --user list-timers 'newroots-*'`. A cada dez minutos a rotina verifica a API e as permissões do banco. Às 03h15 no horário do servidor o backup é criptografado, copiado, comparado e restaurado em PostgreSQL temporário sem rede. Mantenha memória suficiente para o teste. Revise os registros com `journalctl --user -u newroots-backup.service -u newroots-health.service`.
-5. Execute `npm run production:drill` apenas com a equipe avisada. O comando envia uma simulação para ALERT_EMAIL. Registre o tempo de resposta e siga o [plano de incidentes](seguranca.md). Monitore também por fora do servidor, porque uma queda total ou falha de SMTP pode impedir os avisos.
+5. Execute `npm run production:drill` para simular um incidente no terminal. Registre o tempo de resposta e siga o [plano de incidentes](seguranca.md). Monitore o journal e o servidor por um canal independente.
 
 ## Manutenção
 
-Para atualizar chaves de provedores, altere production.env e repita a publicação. Para manutenção do TOTP, faça backup e teste em uma cópia isolada. Preencha TOTP_NEXT_KEY com 32 bytes aleatórios em hexadecimal, execute `npm run production:rotate` para simular e pare a API antes de aplicar `npm run production:rotate -- --apply`. Após sucesso, atualize o arquivo privado `totp` com a nova chave, limpe TOTP_NEXT_KEY, atualize o cofre e republique. Para os backups, preserve a chave antiga no cofre antes de substituir o arquivo `backup` e valide uma restauração com cada versão.
+Para atualizar a configuração, altere production.env e repita a publicação. Para manutenção do TOTP, faça backup e teste em uma cópia isolada. Preencha TOTP_NEXT_KEY com 32 bytes aleatórios em hexadecimal, execute `npm run production:rotate` para simular e pare a API antes de aplicar `npm run production:rotate -- --apply`. Após sucesso, atualize o arquivo privado `totp` com a nova chave, limpe TOTP_NEXT_KEY, atualize o cofre e republique. Para os backups, preserve a chave antiga no cofre antes de substituir o arquivo `backup` e valide uma restauração com cada versão.

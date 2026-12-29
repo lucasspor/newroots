@@ -1,5 +1,4 @@
 import { backup, checkHealth } from "./operations.js";
-import { sendOpsAlert } from "../apps/api/src/mail.js";
 const job = process.argv[2];
 if (!["backup", "health", "drill"].includes(job))
   throw Error("Operação inválida.");
@@ -7,11 +6,9 @@ const label =
   job === "backup" ? "Backup, cópia e restauração" : "Saúde da API e do banco";
 try {
   if (job === "drill") {
-    await sendOpsAlert(
-      process.env.ALERT_EMAIL,
-      "SIMULAÇÃO de incidente do Newroots. Confirme o recebimento e registre o tempo de resposta. Nenhum incidente foi detectado.",
+    console.error(
+      "SIMULAÇÃO de incidente do Newroots. Confira o registro no journal. Nenhum incidente foi detectado.",
     );
-    console.log("Simulação aceita pelo SMTP.");
   } else {
     if (process.env.COMPOSE_FILE === "compose.production.yaml") {
       if (job === "backup") {
@@ -45,11 +42,4 @@ try {
     ].includes(error.message)
   )
     console.error(error.message);
-  if (job !== "drill" && process.env.ALERT_EMAIL) {
-    try {
-      await sendOpsAlert(process.env.ALERT_EMAIL, message);
-    } catch {
-      console.error("Falha no envio do alerta SMTP.");
-    }
-  }
 }

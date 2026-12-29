@@ -111,7 +111,7 @@ export async function secondFactor(client, id, code) {
 }
 export async function purgeExpired(db) {
   await db.query(`DELETE FROM challenges WHERE expires_at<=now();
- DELETE FROM password_resets WHERE expires_at<=now();
+
  DELETE FROM sessions WHERE expires_at<=now();
  DELETE FROM security_events WHERE occurred_at<now()-interval '90 days';`);
 }

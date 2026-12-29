@@ -10,7 +10,7 @@ test("produção exige HTTPS e restringe a origem das gravações", async (t) =>
   await once(server, "listening");
   t.after(() => server.close());
   const url =
-    "http://127.0.0.1:" + server.address().port + "/api/auth/recovery/config";
+    "http://127.0.0.1:" + server.address().port + "/api/public/contact";
   const tls = { "X-Forwarded-Proto": "https" };
   assert.equal((await fetch(url)).status, 400);
   const response = await fetch(url, { headers: tls });
@@ -26,7 +26,7 @@ test("produção exige HTTPS e restringe a origem das gravações", async (t) =>
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   assert.equal(response.headers.get("cache-control"), "no-store");
   const request = (origin) =>
-    fetch(url.replace("/recovery/config", "/login"), {
+    fetch(url.replace("/public/contact", "/auth/login"), {
       method: "POST",
       headers: { ...tls, origin, "Content-Type": "application/json" },
       body: "{}",

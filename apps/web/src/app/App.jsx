@@ -52,6 +52,9 @@ function Feedback({ retry }) {
 function Router() {
   const session = useQuery({
     queryKey: ["session"],
+    refetchOnWindowFocus: getCurrentPage() !== "signup",
+    refetchOnReconnect: getCurrentPage() !== "signup",
+    refetchInterval: getCurrentPage() === "signup" ? false : 60000,
     queryFn: ({ signal }) => api("/auth/me", "GET", undefined, signal),
   });
   const [path, setPath] = useState(
@@ -61,7 +64,7 @@ function Router() {
   const invite = invitation(location.hash);
   const home = invite ? "/grupos" + location.hash : "/inicio";
   const user = session.data;
-  const reset = page === "recovery" && location.hash.startsWith("#token=");
+
   const isPublic = ["login", "signup", "recovery"].includes(page);
   function navigate(target, replace = false) {
     if (invite && !user && ["/", "/criar-conta"].includes(target))
@@ -92,12 +95,12 @@ function Router() {
   }, []);
   useEffect(() => {
     if (user === undefined) return;
-    if (user && isPublic && !reset) navigate(home, true);
+    if (user && isPublic) navigate(home, true);
     if (!user && !isPublic) navigate("/", true);
     if (!user) client.removeQueries({ queryKey: ["workspace"] });
     document.title = page === "signup" ? "Criar conta | Newroots" : "Newroots";
   }, [path, user]);
-  if (reset) return <RecoveryPage navigate={navigate} />;
+
   if (session.isError) return <Feedback retry={session.refetch} />;
   if (session.isPending || Boolean(user) === isPublic) return <Feedback />;
   if (!user) {

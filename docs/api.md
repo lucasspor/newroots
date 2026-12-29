@@ -1,10 +1,10 @@
 # API do Newroots
 
-Consulte também [Configuração de e-mail, Google e exclusão](conta.md).
+Consulte também o [guia de acesso e recuperação](conta.md).
 
 ## Ambiente local
 
-Use Node.js 24 e Docker Compose v2. Na raiz do repositório, rode `npm ci`. Se ainda não existir um arquivo `.env`, copie `.env.example` para `.env` e substitua as duas ocorrências da senha pela mesma sequência aleatória, gerada por exemplo com `openssl rand -hex 24`. Mantenha esse arquivo fora do Git.
+Use Node.js 24 e Docker Compose v2. Na raiz, rode `npm ci` e `npm run setup:local`. Para executar a API separadamente, use os comandos abaixo.
 
 ```sh
 docker compose up -d --wait
@@ -18,7 +18,7 @@ Em outro terminal, rode `npm run dev`. O Vite encaminha /api para http://127.0.0
 
 ## Rotas
 
-`GET /api/public/contact` devolve apenas o nome do controlador e o e-mail público quando ambos estão configurados. `GET /api/health` verifica a conexão com a tabela de usuários.
+`GET /api/public/contact` devolve contato público e, quando configurados, os textos legais revisados. `GET /api/health` verifica o banco.
 
 Use o prefixo `/api`. Envie JSON com `Content-Type: application/json` nas escritas, inclusive `{}` ao sair ou excluir. Cadastro e login enviam um cookie HttpOnly de sessão, válido até o navegador encerrar a sessão ou por no máximo sete dias. Para produção, use HTTPS, NODE_ENV=production e encaminhe /api na mesma origem antes das rotas da SPA.
 
@@ -30,24 +30,19 @@ Use o prefixo `/api`. Envie JSON com `Content-Type: application/json` nas escrit
 | PATCH | /notifications/read | Marca de 1 a 100 ids visíveis como lidos, usando o mesmo parâmetro zone |
 | GET | /auth/security | Sessões ativas e eventos recentes da própria conta |
 | DELETE | /auth/sessions/:id | Encerra outra sessão da mesma conta |
-| POST | /auth/verification | Envia código de verificação ao e-mail da conta |
-| POST | /auth/verification/confirm | Confirma code de seis dígitos |
+| POST | /auth/password-codes | password e, se ativo, code. Substitui os cinco códigos de recuperação |
 | POST | /auth/totp/start | Exige password e fornece chave manual por dez minutos |
 | POST | /auth/totp/enable | Confirma password e code e gera códigos de reserva |
 | POST | /auth/totp/disable | Confirma password e code |
 | GET | /auth/export | Baixa os dados da conta em JSON |
 | GET | /health | Verifica conexão e tabela de usuários |
-| POST | /auth/register | name, email, password de 8 a 128 caracteres |
-| POST | /auth/login | email, password |
+| POST | /auth/register | name, nickname, password e email opcional. Retorna user e codes uma única vez |
+| POST | /auth/login | login (nickname ou e-mail), password e code quando necessário |
 | GET | /auth/me | Usuário atual |
 | PATCH | /auth/me | Envie name, city, destination, notifications (booleano) e photo (vazio ou JPEG em data URL de até 55.000 caracteres). Opcionais nickname e tags (até cinco textos de até 40 caracteres) |
 | PATCH | /auth/password | currentPassword e password. Encerra todas as sessões |
-| GET | /auth/recovery/config | Indica se o envio está configurado pelo campo enabled. Não testa a conexão. |
-| POST | /auth/forgot-password | email. Solicita um link de uso único |
-| POST | /auth/reset-password | token e password. Encerra todas as sessões |
-| GET | /auth/google/config | ID público do cliente e nonce quando habilitado |
-| POST | /auth/google | credential do Google Identity Services |
-| DELETE | /auth/me | confirmation igual a EXCLUIR, password ou credential e transfers com IDs de grupo e sucessor |
+| POST | /auth/reset-password | login, recoveryCode e password. Consome um código e encerra todas as sessões |
+| DELETE | /auth/me | confirmation igual a EXCLUIR, password, code quando necessário e transfers com IDs de grupo e sucessor |
 | POST | /auth/logout | Revoga a sessão |
 | GET | /groups | Grupos do usuário, membros e totais de candidaturas e respostas por pessoa |
 | POST | /groups | name, city. O criador recebe inviteCode |
@@ -89,7 +84,7 @@ async function api(path, method = "GET", body) {
 }
 
 await api("/auth/register", "POST", {
-  name: "Ana", email: "ana@example.org", password: crypto.randomUUID()
+  name: "Ana", nickname: "ana_teste", password: crypto.randomUUID()
 })
 const vaga = await api("/applications", "POST", {
   role: "Desenvolvedora", company: "Exemplo", city: "São Paulo",

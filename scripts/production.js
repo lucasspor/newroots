@@ -12,8 +12,6 @@ import {
 } from "./production-config.js";
 import { prepareRole, auditRole } from "./production-db.js";
 import { checkHealth } from "./operations.js";
-import { mailConfig } from "../apps/api/src/authConfig.js";
-import nodemailer from "nodemailer";
 
 import { installTimers } from "./timers.js";
 const cmd = process.argv[2];
@@ -29,11 +27,6 @@ async function main() {
     return;
   }
   const env = readConfig();
-  if (cmd === "mail") {
-    Object.assign(process.env, env);
-    await import("../apps/api/src/testMail.js");
-    return;
-  }
   if (cmd === "rotate") {
     Object.assign(process.env, env);
     process.argv.splice(2, 1);
@@ -81,10 +74,8 @@ async function main() {
     throw Error("Linger");
   stage = "validar o Compose";
   compose("config", "--quiet");
-  stage = "autenticar no SMTP";
-  await nodemailer.createTransport(mailConfig(env).transport).verify();
   if (cmd === "check") {
-    console.log("Configuração, volumes e conexão SMTP verificados.");
+    console.log("Configuração e volumes verificados.");
     return;
   }
   if (cmd !== "start") throw Error("Comando inválido");

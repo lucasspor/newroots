@@ -2,7 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { TOTP } from "otpauth";
-import mailer from "nodemailer";
 import { db, client, register } from "./helpers.js";
 import { purgeExpired } from "../src/security.js";
 const profile = {
@@ -77,7 +76,7 @@ test("perfil único, limite de tags e consentimento por campo", async () => {
   assert.equal((await b("GET", path)).notes, "");
   assert.equal((await a("GET", path)).notes, job.notes);
 });
-test("confirmação de e-mail, exportação, revogação e retenção", async (t) => {
+test("exportação, revogação e retenção", async (t) => {
   const a = client(),
     b = client();
   const user = await register(a, "export");
@@ -87,23 +86,7 @@ test("confirmação de e-mail, exportação, revogação e retenção", async (t
   );
   await a("DELETE", "/auth/sessions/" + previous.id, {}, 204);
   await b("GET", "/auth/me", undefined, 401);
-  let code;
-  Object.assign(process.env, {
-    SMTP_HOST: "localhost",
-    SMTP_PORT: "1025",
-    MAIL_FROM: "test@example.org",
-    APP_URL: "http://localhost:3000",
-  });
-  t.mock.method(mailer, "createTransport", () => ({
-    sendMail: async (msg) => {
-      code = msg.text.match(/\d{6}/)[0];
-    },
-  }));
-  await a("POST", "/auth/verification", {}, 204);
-  await a("POST", "/auth/verification/confirm", { code }, 204);
-  await a("POST", "/auth/verification/confirm", { code }, 403);
   const data = await a("GET", "/auth/export");
-  assert.equal(data.profile.verified, true);
   assert.doesNotMatch(
     JSON.stringify(data),
     /password_hash|token_hash|totp_secret|recovery_codes/,

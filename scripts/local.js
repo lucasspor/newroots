@@ -2,8 +2,6 @@ import { spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "vite";
 import { initLocal, localPlan } from "./local-config.js";
-import { googleClientId, mailConfig } from "../apps/api/src/authConfig.js";
-
 let api, web, db;
 async function close() {
   await web?.close();
@@ -24,19 +22,9 @@ async function start() {
     process.exitCode = 1;
     return;
   }
-  const compose = spawnSync(
-    "docker",
-    [
-      "compose",
-      ...(plan.mailpit ? ["--profile", "mail"] : []),
-      "up",
-      "-d",
-      "--wait",
-      "db",
-      ...(plan.mailpit ? ["mailpit"] : []),
-    ],
-    { stdio: "inherit" },
-  );
+  const compose = spawnSync("docker", ["compose", "up", "-d", "--wait", "db"], {
+    stdio: "inherit",
+  });
   if (compose.status !== 0) throw Error("docker");
   ({ db } = await import("../apps/api/src/db/db.js"));
   const { migrate } = await import("../apps/api/src/db/migrate.js");
@@ -59,19 +47,6 @@ async function start() {
   });
   await web.listen();
   console.log("Newroots em " + plan.origin);
-  console.log(
-    googleClientId()
-      ? "Google habilitado. Autorize a origem acima no Google Cloud."
-      : "Login com senha disponível. Para Google, confira GOOGLE_CLIENT_ID.",
-  );
-  const mail = mailConfig();
-  console.log(
-    mail.issues.length
-      ? "E-mail indisponível. Confira " + mail.issues.join(", ")
-      : plan.mailpit
-        ? "Caixa local em http://localhost:8025"
-        : "SMTP configurado. Use npm run auth:check -- --smtp para testar a conexão.",
-  );
 }
 for (const signal of ["SIGINT", "SIGTERM"])
   process.once(signal, () => close().then(() => process.exit(0)));

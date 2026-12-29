@@ -144,6 +144,7 @@ export function SettingsPage({ navigate, write, onLogout, groups }) {
                   <span>@</span>
                   <input
                     name="nickname"
+                    required={!user.email}
                     placeholder="seu_nome"
                     value={nickname}
                     onChange={(e) =>
@@ -155,10 +156,12 @@ export function SettingsPage({ navigate, write, onLogout, groups }) {
                   />
                 </div>
               </label>
-              <label>
-                E-mail
-                <input type="email" value={user.email} readOnly />
-              </label>
+              {user.email && (
+                <label>
+                  E-mail
+                  <input type="email" value={user.email} readOnly />
+                </label>
+              )}
               <label>
                 Cidade atual
                 <input name="city" defaultValue={user.city} />

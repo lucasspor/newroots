@@ -1,8 +1,7 @@
 import { accountSecurity } from "./security.js";
 import { digest, securityEvent, secondFactor } from "../security.js";
 import { deleteAccount } from "../deleteAccount.js";
-import { googleConfig, googleIdentity } from "../google.js";
-import { recoveryMailer } from "../mail.js";
+import { generateCodes, codeHash, replaceCodes } from "../passwordCodes.js";
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
@@ -11,8 +10,21 @@ import { z } from "zod";
 import { db, transaction } from "../db/db.js";
 
 const publicFields =
-  'id,name,email,city,destination,photo,notifications,nickname,tags,verified,(totp_secret IS NOT NULL) AS "twoFactor",(password_hash IS NOT NULL) AS "hasPassword"';
+  'id,name,email,city,destination,photo,notifications,nickname,tags,(totp_secret IS NOT NULL) AS "twoFactor",(password_hash IS NOT NULL) AS "hasPassword"';
 const derive = promisify(scrypt);
+const nickname = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^@?[a-z0-9_]{3,24}$/)
+  .transform((v) => "@" + v.replace(/^@/, ""));
+const identifier = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(1)
+  .max(254)
+  .transform((v) => (v.includes("@") ? v : "@" + v));
 const credentials = z.strictObject({
   email: z.string().trim().toLowerCase().max(254).email(),
   password: z.string().min(8).max(128),
@@ -42,11 +54,11 @@ async function matches(password, encoded) {
   return Boolean(encoded) && timingSafeEqual(key, Buffer.from(hash, "hex"));
 }
 async function setPassword(client, userId, hash) {
-  await client.query("UPDATE users SET password_hash=$1 WHERE id=$2", [
-    hash,
-    userId,
-  ]);
-  await client.query("DELETE FROM password_resets WHERE user_id=$1", [userId]);
+  await client.query(
+    "UPDATE users SET password_hash=$1,google_sub=NULL WHERE id=$2",
+    [hash, userId],
+  );
+
   await client.query("DELETE FROM sessions WHERE user_id=$1", [userId]);
   await client.query("DELETE FROM challenges WHERE user_id=$1", [userId]);
   await securityEvent(client, userId, "Senha alterada e sessões encerradas");
@@ -68,32 +80,53 @@ const throttle = rateLimit({
   message: { error: "Tente novamente mais tarde." },
 });
 auth.post("/register", throttle, async (req, res) => {
-  const { name, email, password } = credentials
-    .extend({ name: z.string().trim().min(1).max(100) })
+  const {
+    name,
+    email,
+    password,
+    nickname: handle,
+  } = credentials
+    .extend({
+      name: z.string().trim().min(2).max(100),
+      nickname,
+      email: credentials.shape.email.optional(),
+    })
     .parse(req.body);
+  const codes = generateCodes();
   const hash = await encodePassword(password);
   const { user, token } = await transaction(async (client) => {
     const {
       rows: [user],
     } = await client.query(
-      `INSERT INTO users(name,email,password_hash) VALUES($1,$2,$3) RETURNING ${publicFields}`,
-      [name, email, hash],
+      `INSERT INTO users(name,email,password_hash,nickname,password_codes) VALUES($1,$2,$3,$4,$5) RETURNING ${publicFields}`,
+      [name, email ?? null, hash, handle, codes.map(codeHash)],
     );
     return { user, token: await issueSession(client, user.id) };
   });
-  res.cookie("session", token, cookie).status(201).json(user);
+  res.cookie("session", token, cookie).status(201).json({ user, codes });
 });
 auth.post("/login", throttle, async (req, res) => {
-  const { email, password, code } = credentials
-    .extend({ code: z.string().max(40).optional() })
+  const { login, email, password, code } = z
+    .strictObject({
+      login: identifier.optional(),
+      email: credentials.shape.email.optional(),
+      password: credentials.shape.password,
+      code: z.string().max(40).optional(),
+    })
+    .refine((v) => Boolean(v.login) !== Boolean(v.email))
     .parse(req.body);
   const {
     rows: [account],
-  } = await db.query("SELECT * FROM users WHERE email=$1", [email]);
+  } = await db.query(
+    "SELECT id,password_hash,totp_secret FROM users WHERE email=$1 OR nickname=$1",
+    [login ?? email],
+  );
   if (!(await matches(password, account?.password_hash))) {
     if (account)
       await securityEvent(db, account.id, "Tentativa de login sem sucesso");
-    return res.status(401).json({ error: "E-mail ou senha incorretos." });
+    return res
+      .status(401)
+      .json({ error: "Nickname, e-mail ou senha incorretos." });
   }
   if (account.totp_secret && !code)
     return res.status(428).json({
@@ -166,6 +199,10 @@ auth.patch("/me", requireUser, async (req, res) => {
         .optional(),
     })
     .parse(req.body);
+  if (nickname === "" && !req.user.email)
+    return res
+      .status(400)
+      .json({ error: "Mantenha um nickname para entrar na conta." });
   const {
     rows: [user],
   } = await db.query(
@@ -219,120 +256,83 @@ auth.patch("/password", requireUser, accountLimit, async (req, res) => {
   res.clearCookie("session", cookie).sendStatus(204);
 });
 
-auth.get("/recovery/config", (_req, res) => {
-  res.json({ enabled: Boolean(recoveryMailer()) });
-});
-
-const recoveryLimit = rateLimit({
-  windowMs: 900000,
-  limit: 6,
-  message: { error: "Aguarde alguns minutos antes de tentar novamente." },
-});
-auth.post("/forgot-password", recoveryLimit, async (req, res) => {
-  const { email } = credentials.pick({ email: true }).parse(req.body);
-  const send = recoveryMailer();
-  if (!send)
-    return res
-      .status(503)
-      .json({ error: "Envio de e-mail ainda não configurado." });
-  const token = randomBytes(32).toString("hex");
-  const hash = digest(token);
-  const result = await db.query(
-    `INSERT INTO password_resets(user_id,token_hash)
- SELECT id,$2 FROM users WHERE email=$1 AND password_hash IS NOT NULL
- ON CONFLICT(user_id) DO UPDATE SET token_hash=excluded.token_hash,expires_at=excluded.expires_at
- WHERE password_resets.expires_at < now()+interval '29 minutes'`,
-    [email, hash],
-  );
-  res.sendStatus(204);
-  if (result.rowCount) {
-    try {
-      await send(email, token);
-    } catch {
-      console.error("Falha ao enviar recuperação de senha");
-      await db
-        .query("DELETE FROM password_resets WHERE token_hash=$1", [hash])
-        .catch(() => {});
-    }
-  }
+auth.post("/password-codes", requireUser, accountLimit, async (req, res) => {
+  const { password, code } = z
+    .strictObject({
+      password: credentials.shape.password,
+      code: z.string().max(40).optional(),
+    })
+    .parse(req.body);
+  const codes = generateCodes();
+  const ok = await transaction(async (c) => {
+    const {
+      rows: [account],
+    } = await c.query(
+      "SELECT password_hash FROM users WHERE id=$1 FOR UPDATE",
+      [req.user.id],
+    );
+    if (
+      !(await matches(password, account?.password_hash)) ||
+      !(await secondFactor(c, req.user.id, code))
+    )
+      return false;
+    await replaceCodes(c, req.user.id, codes);
+    return true;
+  });
+  if (!ok)
+    return res.status(403).json({ error: "Senha ou segundo fator inválido." });
+  res.json({ codes });
 });
 auth.post("/reset-password", throttle, async (req, res) => {
-  const { token, password } = z
+  const { login, recoveryCode, password } = z
     .strictObject({
-      token: z.string().regex(/^[a-f0-9]{64}$/),
+      login: identifier,
+      recoveryCode: z.string().trim().min(1).max(80),
       password: credentials.shape.password,
     })
     .parse(req.body);
-  const reset = await transaction(async (client) => {
+  const hash = codeHash(recoveryCode);
+  const ok = await transaction(async (c) => {
     const {
       rows: [user],
-    } = await client.query(
-      "SELECT id FROM users JOIN password_resets ON user_id=id WHERE token_hash=$1 AND expires_at>now() FOR UPDATE OF users",
-      [digest(token)],
+    } = await c.query(
+      "UPDATE users SET password_codes=array_remove(password_codes,$2) WHERE (nickname=$1 OR email=$1) AND $2=ANY(password_codes) RETURNING id",
+      [login, hash],
     );
     if (!user) return false;
-    const consumed = await client.query(
-      "DELETE FROM password_resets WHERE token_hash=$1 AND expires_at>now()",
-      [digest(token)],
-    );
-    if (!consumed.rowCount) return false;
-    await setPassword(client, user.id, await encodePassword(password));
+    await setPassword(c, user.id, await encodePassword(password));
     return true;
   });
-  if (!reset)
+  if (!ok)
     return res
       .status(400)
-      .json({ error: "Link inválido ou vencido. Solicite outro." });
+      .json({
+        error:
+          "Identificação ou código inválido. Cada código só pode ser usado uma vez.",
+      });
   res.sendStatus(204);
 });
 
-auth.get("/google/config", googleConfig);
-auth.post("/google", throttle, async (req, res) => {
-  const { credential } = z
-    .strictObject({ credential: z.string().min(1).max(12000) })
-    .parse(req.body);
-  const identity = await googleIdentity(req, res, credential);
-  if (!identity)
-    return res.status(403).json({
-      error: "Não foi possível confirmar sua conta Google. Tente novamente.",
-    });
-  const session = await transaction(async (client) => {
-    const {
-      rows: [user],
-    } = await client.query(
-      `
- INSERT INTO users (name,email,google_sub) VALUES ($1,$2,$3)
- ON CONFLICT (google_sub) DO UPDATE SET google_sub=excluded.google_sub
- RETURNING ${publicFields}`,
-      [identity.name, identity.email, identity.sub],
-    );
-    return { user, token: await issueSession(client, user.id) };
-  });
-  res.cookie("session", session.token, cookie).json(session.user);
-});
-
 auth.delete("/me", requireUser, accountLimit, async (req, res) => {
-  const { password, credential, transfers, code } = z
+  const { password, transfers, code } = z
     .strictObject({
       confirmation: z.literal("EXCLUIR"),
       code: z.string().max(40).optional(),
-      password: credentials.shape.password.optional(),
-      credential: z.string().min(1).max(12000).optional(),
+      password: credentials.shape.password,
+
       transfers: z.record(z.uuid(), z.uuid()).default({}),
     })
     .parse(req.body);
-  const google = credential ? await googleIdentity(req, res, credential) : null;
+
   const status = await transaction(async (client) => {
     const {
       rows: [user],
     } = await client.query(
-      "SELECT id,password_hash,google_sub FROM users WHERE id=$1 FOR UPDATE",
+      "SELECT id,password_hash FROM users WHERE id=$1 FOR UPDATE",
       [req.user.id],
     );
     if (!user) return 401;
-    const valid = user.password_hash
-      ? password && (await matches(password, user.password_hash))
-      : google?.sub === user.google_sub;
+    const valid = await matches(password, user.password_hash);
     if (!valid || !(await secondFactor(client, user.id, code))) return 403;
     return (await deleteAccount(client, user.id, transfers)) ? 204 : 409;
   });

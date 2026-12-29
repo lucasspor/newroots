@@ -1,3 +1,4 @@
+import { InterviewAlerts } from "./InterviewAlerts.jsx";
 import React, { useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useUser } from "../../entities/session/index.js";
@@ -15,6 +16,7 @@ export function Notifications({ navigate }) {
     queryFn: ({ signal }) =>
       api("/notifications" + suffix, "GET", undefined, signal),
     refetchInterval: 30000,
+    refetchIntervalInBackground: true,
     gcTime: 0,
   });
   const notices = query.isError ? [] : query.data || [];
@@ -77,6 +79,7 @@ export function Notifications({ navigate }) {
           </button>
         </header>
         <p>Entrevistas nas próximas 24 horas e novas vagas dos grupos.</p>
+        <InterviewAlerts key={user.id} userId={user.id} notices={query.data} />
         {!user.notifications && (
           <button
             type="button"

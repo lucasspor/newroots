@@ -851,14 +851,6 @@ button:disabled {
 .account-settings small {
   line-height: 1.6;
 }
-.google-login > div:not(:empty) {
-  margin: 16px 0;
-  display: flex;
-  justify-content: center;
-}
-.google-login > div[hidden] {
-  display: none;
-}
 .address-lookup {
   display: grid;
   gap: 8px;

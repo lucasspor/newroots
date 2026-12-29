@@ -6,17 +6,9 @@ import { randomBytes, randomUUID } from "node:crypto";
 Object.assign(process.env, {
   NODE_ENV: "test",
   APP_URL: "http://localhost:3000",
-  GOOGLE_CLIENT_ID: "",
-  SMTP_HOST: "",
-  SMTP_PORT: "1025",
-  BREVO_SMTP_KEY: "",
-  SMTP_USER: "",
-  SMTP_PASS: "",
-  MAIL_FROM: "",
   TOTP_KEY: randomBytes(32).toString("hex"),
   DATA_CONTROLLER: "",
   PRIVACY_EMAIL: "",
-  ALERT_EMAIL: "",
 });
 const schema = "test_" + randomUUID().replaceAll("-", "");
 const url = new URL(process.env.DATABASE_URL);
@@ -64,11 +56,18 @@ function client() {
     return result && JSON.parse(result);
   };
 }
-const register = (call, name) =>
-  call(
-    "POST",
-    "/auth/register",
-    { name, email: name + "@example.org", password: "test-only-123" },
-    201,
-  );
+const register = async (call, name) =>
+  (
+    await call(
+      "POST",
+      "/auth/register",
+      {
+        name,
+        nickname: name,
+        email: name + "@example.org",
+        password: "test-only-123",
+      },
+      201,
+    )
+  ).user;
 export { db, client, register };

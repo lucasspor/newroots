@@ -1,3 +1,4 @@
+import { PasswordCodes } from "./PasswordCodes.jsx";
 import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, useAction } from "../../shared/api/index.js";
@@ -10,62 +11,48 @@ export function CodeField() {
     </label>
   );
 }
-function Verification({ user, refresh, available }) {
-  const { pending, message, run, setMessage } = useAction();
-  const [sent, setSent] = useState(false);
-  if (user.verified) return <p>✓ E-mail confirmado</p>;
-  if (available === false)
-    return (
-      <p>
-        Confirmação de e-mail indisponível. O serviço de envio ainda precisa ser
-        configurado.
-      </p>
-    );
+function RecoveryCodes({ user, refresh, count }) {
+  const { pending, message, run } = useAction();
+  const [codes, setCodes] = useState(null);
+  function submit(e) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const body = Object.fromEntries(new FormData(form));
+    run(async () => {
+      const result = await api("/auth/password-codes", "POST", body);
+      form.reset();
+      setCodes(result.codes);
+      await refresh();
+    });
+  }
   return (
-    <section className="account-settings">
-      <strong>E-mail não confirmado</strong>
-      <button
-        className="outline-action"
-        disabled={pending}
-        onClick={() =>
-          run(async () => {
-            await api("/auth/verification", "POST", {});
-            setSent(true);
-            setMessage("Código enviado. Confira seu e-mail em até 10 minutos.");
-          })
-        }
-      >
-        {sent ? "Reenviar código" : "Verificar e-mail"}
-      </button>
-      {sent && (
-        <form
-          className="product-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const code = event.currentTarget.elements.code.value;
-            run(async () => {
-              await api("/auth/verification/confirm", "POST", { code });
-              await refresh();
-            });
-          }}
-        >
+    <details className="account-settings">
+      <summary>Recuperação de senha · {count} códigos disponíveis</summary>
+      {codes ? (
+        <PasswordCodes codes={codes} done={() => setCodes(null)} />
+      ) : (
+        <form className="product-form" onSubmit={submit}>
+          <p>
+            Gerar uma lista invalida todos os códigos anteriores de recuperação
+            de senha. Os códigos do segundo fator continuam válidos.
+          </p>
           <label>
-            Código do e-mail
+            Senha atual
             <input
-              name="code"
-              inputMode="numeric"
-              pattern="[0-9]{6}"
+              type="password"
+              name="password"
+              autoComplete="current-password"
               required
-              autoComplete="one-time-code"
             />
           </label>
-          <button disabled={pending} className="add-application">
-            Confirmar e-mail
+          {user.twoFactor && <CodeField />}
+          <span role="status">{message}</span>
+          <button className="add-application" disabled={pending}>
+            Gerar novos códigos
           </button>
         </form>
       )}
-      <small role="status">{message}</small>
-    </section>
+    </details>
   );
 }
 function Factor({ user, refresh, available }) {
@@ -180,11 +167,13 @@ export function Security({ user }) {
   const { sessions = [], events = [], available } = query.data || {};
   return (
     <div className="security-panel">
-      <Verification
-        user={user}
-        refresh={refresh}
-        available={query.data?.emailAvailable}
-      />
+      {user.hasPassword && query.data && (
+        <RecoveryCodes
+          user={user}
+          refresh={refresh}
+          count={query.data.remainingCodes}
+        />
+      )}
       {query.isError ? (
         <button className="outline-action" onClick={() => query.refetch()}>
           Recarregar segurança

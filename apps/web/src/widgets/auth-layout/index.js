@@ -1,1 +1,8 @@
-export { Brand, WelcomePanel, GoogleButton, MailIcon, PersonIcon, LockIcon, EyeButton, Footer } from "./ui/AuthLayout.jsx";
+export {
+  Brand,
+  WelcomePanel,
+  PersonIcon,
+  LockIcon,
+  EyeButton,
+  Footer,
+} from "./ui/AuthLayout.jsx";

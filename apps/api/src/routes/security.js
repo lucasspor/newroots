@@ -1,10 +1,8 @@
 import { Router } from "express";
 import { z } from "zod";
-import { randomBytes, randomInt } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { rateLimit } from "express-rate-limit";
 import { db, transaction } from "../db/db.js";
-import { mailConfig } from "../authConfig.js";
-import { sendVerification } from "../mail.js";
 import {
   securityEvent,
   digest,
@@ -41,7 +39,13 @@ export function accountSecurity(matches) {
       sessions,
       events,
       available: keyReady(),
-      emailAvailable: !!mailConfig().transport,
+      remainingCodes:
+        (
+          await db.query(
+            "SELECT cardinality(password_codes) AS n FROM users WHERE id=$1",
+            [req.user.id],
+          )
+        ).rows[0]?.n ?? 0,
     });
   });
   router.delete("/sessions/:id", async (req, res) => {
@@ -54,58 +58,6 @@ export function accountSecurity(matches) {
     await securityEvent(db, req.user.id, "Outra sessão encerrada");
     res.sendStatus(204);
   });
-  router.post(
-    "/verification",
-    rateLimit({
-      windowMs: 600000,
-      limit: 3,
-      keyGenerator: (req) => req.user.id,
-      message: { error: "Aguarde antes de solicitar outro código." },
-    }),
-    async (req, res) => {
-      if (req.user.verified) return res.sendStatus(204);
-      const code = String(randomInt(100000, 1000000));
-      const hash = digest(code);
-      await db.query(
-        `INSERT INTO challenges(user_id,purpose,value) VALUES($1,'email',$2) ON CONFLICT(user_id,purpose) DO UPDATE SET value=excluded.value,expires_at=excluded.expires_at`,
-        [req.user.id, hash],
-      );
-      try {
-        await sendVerification(req.user.email, code);
-      } catch {
-        await db.query(
-          "DELETE FROM challenges WHERE user_id=$1 AND purpose='email' AND value=$2",
-          [req.user.id, hash],
-        );
-        return res.status(503).json({
-          error:
-            "Não foi possível enviar o código. Confira a configuração de e-mail.",
-        });
-      }
-      res.sendStatus(204);
-    },
-  );
-  router.post("/verification/confirm", limit, async (req, res) => {
-    const code = z
-      .string()
-      .regex(/^\d{6}$/)
-      .parse(req.body.code);
-    const ok = await transaction(async (c) => {
-      const { rowCount } = await c.query(
-        "DELETE FROM challenges WHERE user_id=$1 AND purpose='email' AND value=$2 AND expires_at>now()",
-        [req.user.id, digest(code)],
-      );
-      if (!rowCount) return false;
-      await c.query("UPDATE users SET verified=true WHERE id=$1", [
-        req.user.id,
-      ]);
-      await securityEvent(c, req.user.id, "E-mail confirmado");
-      return true;
-    });
-    if (!ok) return reject(res);
-    res.sendStatus(204);
-  });
-
   router.post("/totp/:action", limit, async (req, res) => {
     const action = z
       .enum(["start", "enable", "disable"])

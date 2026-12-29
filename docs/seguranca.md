@@ -4,11 +4,11 @@ Guia de operação para a versão de teste. A publicação requer as decisões e
 
 ## Identidade e acesso
 
-Aplique a migração 009 com `npm run db:migrate`. A confirmação de e-mail é voluntária e parte do perfil. O código vale por dez minutos. Uma nova solicitação substitui o código anterior. O login com senha permanece acessível enquanto a confirmação estiver pendente. O Google já informa se verificou o endereço.
+A migração 010 aceita contas sem e-mail e invalida os links antigos. Códigos aleatórios de 128 bits para redefinir a senha são exibidos uma única vez. Só os hashes ficam no banco. Veja o [guia de acesso](conta.md).
 
 Para contas com senha, configure uma chave estável de 32 bytes em hexadecimal na variável `TOTP_KEY`. Gere uma vez com `openssl rand -hex 32` em terminal privado. Armazene a chave em cofre independente do banco e mantenha uma cópia recuperável. Alterar a chave sem recriptografar os segredos existentes impede o uso dos respectivos autenticadores. Nunca envie chaves para o Git, logs ou o frontend.
 
-No perfil, confirme a senha e cadastre manualmente a chave no aplicativo autenticador. O TOTP usa seis dígitos e intervalos de 30 segundos. A chave individual é protegida com AES-256-GCM. Ao confirmar, guarde os seis códigos de reserva de uso único. Só os resumos desses códigos ficam no banco. A troca e a exclusão por senha exigem o segundo fator quando ativo. Redefinir a senha por e-mail mantém o segundo fator. Perder o autenticador e todos os códigos pode impedir o acesso. A segurança de contas Google é gerenciada pelo provedor.
+No perfil, confirme a senha e cadastre manualmente a chave no aplicativo autenticador. O TOTP usa seis dígitos e intervalos de 30 segundos. A chave individual é protegida com AES-256-GCM. Ao confirmar, guarde os seis códigos de reserva de uso único. Só os resumos desses códigos ficam no banco. A troca e a exclusão por senha exigem o segundo fator quando ativo. Redefinir a senha por código mantém o segundo fator. Perder o autenticador e todos os códigos pode impedir o acesso.
 
 Em **Sessões ativas**, encerre outros acessos pela data de início. Em **Atividade de segurança**, confira os últimos 12 eventos. Os registros guardam a referência interna à conta, o tipo do evento e o horário. Não grave senha, token, endereço, e-mail ou corpo de requisição em logs de proxy e monitoramento.
 
@@ -24,7 +24,7 @@ Propostas para validação pelo controlador antes da publicação, conforme a [L
 
 | Dados | Finalidade e base a avaliar | Retenção |
 | --- | --- | --- |
-| Nome, e-mail, sessões e autenticação | Identificar a conta e prestar o serviço, art. 7º, V | Perfil até exclusão. Sessões até 7 dias. Confirmações até 10 minutos. Recuperação até 30 minutos |
+| Nome, nickname, e-mail opcional, sessões e autenticação | Identificar a conta e prestar o serviço, art. 7º, V | Perfil até exclusão. Sessões até 7 dias. Códigos até uso ou substituição |
 | Vagas, grupos, metas e histórico | Organizar candidaturas e o plano de mudança, art. 7º, V | Até exclusão da vaga, do grupo ou da conta conforme o vínculo. Eventos coletivos podem permanecer sem referência ao usuário excluído |
 | Foto, apelido, tags e campos opcionais | Personalização e compartilhamento solicitado. Avaliar necessidade contratual ou consentimento específico, art. 7º, V ou I | Até remoção ou exclusão. Desativar compartilhamento restringe visibilidade e preserva o original do titular |
 | Eventos de segurança | Proteção das contas. Avaliar legítimo interesse, documentando necessidade e balanceamento, arts. 7º, IX e 10 | 90 dias ou exclusão da conta |
@@ -38,8 +38,6 @@ Registros expirados são limpos na inicialização e a cada hora. A validade de 
 | --- | --- |
 | Photon | Endereço, bairro, cidade e estado ao acionar a busca. Há entrada manual de coordenadas |
 | OpenStreetMap | IP e área dos blocos carregados no mapa. Os avatares são renderizados no navegador |
-| Google Fonts e Google Identity | IP e metadados de conexão. Na autenticação, identificador, nome e e-mail verificado. Avaliar hospedar fontes localmente |
-| SMTP | Destinatário e corpo da mensagem com código ou link. Restringir logs, desativar rastreio e conferir retenção do fornecedor |
 
 Antes de usar dados reais, documente operadores, países, contratos, finalidade, suboperadores e mecanismo de transferência internacional quando aplicável. Publique os dados do controlador e um contato funcional. As páginas públicas são minutas de teste.
 
@@ -65,15 +63,15 @@ O primeiro comando de backup produz um arquivo novo sem gravar o conteúdo em te
 
 ## Configuração operacional opcional
 
-O teste local de login e e-mail dispensa os campos desta seção. Em produção, guarde as credenciais em um cofre. Os textos legais continuam identificados como versão de teste. Preencha `DATA_CONTROLLER` e `PRIVACY_EMAIL` para mostrar o nome e o e-mail públicos em Termos e Privacidade. Não use o endereço privado de alertas como contato público sem autorização.
+O teste local de login dispensa os campos desta seção. Em produção, guarde as credenciais em um cofre. Os textos legais continuam identificados como versão de teste. Preencha `DATA_CONTROLLER` e `PRIVACY_EMAIL` para mostrar o nome e o e-mail públicos em Termos e Privacidade. Não use o endereço privado de alertas como contato público sem autorização.
 
 - `npm run ops:check` consulta `APP_URL/api/health` e verifica a resposta da API e do PostgreSQL.
 - `npm run ops:backup` atende ao PostgreSQL do Compose deste projeto. Exige GnuPG, Bash e Docker. Configure `BACKUP_KEY_FILE` com o caminho absoluto de um arquivo privado de senha aleatória, gerada por exemplo com `openssl rand -hex 32` e protegida com modo 600. Use uma única linha. Mantenha a chave fora das pastas de backup.
 - Defina `BACKUP_DIR` e `BACKUP_COPY_DIR` como diretórios existentes, separados e fora do repositório. Monte o armazenamento externo no segundo caminho e confirme a montagem antes de executar. O script verifica o conteúdo da cópia e testa a restauração em um contêiner descartável a cada execução. O operador deve garantir que o segundo destino esteja em outro dispositivo.
 - Com `BACKUP_RETENTION_DAYS` vazio, nenhum arquivo é apagado. Um inteiro positivo ativa a remoção de arquivos antigos nas duas subpastas `newroots-verified`, somente para nomes gerados pela rotina e após a verificação da nova cópia. Mantenha cópias manuais fora dessas subpastas.
-- Os comandos retornam erro em caso de falha e tentam enviar um aviso para `ALERT_EMAIL` quando preenchido. Monitore também o código de saída no agendador, pois o próprio SMTP pode falhar. Cada execução com falha pode gerar uma mensagem.
+- Os comandos registram falhas na saída de erro e retornam código diferente de zero. Monitore o agendador e o journal do servidor.
 
-Exemplo para o crontab de um servidor Linux com Node e Docker no PATH. Ajuste os caminhos, a frequência, o usuário e o ponto de montagem. Instale apenas após testar os comandos e configurar o SMTP.
+Exemplo para o crontab de um servidor Linux com Node e Docker no PATH. Ajuste os caminhos, frequência e usuário. Use apenas se não estiver usando os timers da instalação de produção.
 
 ```cron
 */10 * * * * cd /srv/newroots && npm run ops:check
